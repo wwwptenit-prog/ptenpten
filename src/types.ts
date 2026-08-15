@@ -452,7 +452,10 @@ export interface MarketplaceProposal {
 
 export interface MarketplaceOrder {
   id: string;
-  type: 'gig_order' | 'job_order' | 'custom_agency_order';
+  type: 'gig_order' | 'job_order' | 'custom_agency_order' | 'digital_product_order';
+  digitalProductId?: string;
+  downloadUrl?: string;
+  licenseKey?: string;
   gigId?: string;
   jobId?: string;
   title: string;
@@ -488,5 +491,26 @@ export interface MarketplaceOrder {
   likesCount?: number;
   isLikedByBuyer?: boolean;
   budgetRange?: string;
+}
+
+export interface DigitalProduct {
+  id: string;
+  title: string;
+  category: string;
+  price: number;
+  originalPrice?: number;
+  thumbnail: string;
+  shortDescription: string;
+  fullDescription?: string;
+  deliveryType: 'auto' | 'manual';
+  fileFormat: string;
+  fileSize: string;
+  rating: number;
+  reviewsCount: number;
+  salesCount: number;
+  features: string[];
+  downloadUrl: string;
+  licenseKey?: string;
+  demoUrl?: string;
 }
 

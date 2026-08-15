@@ -23,7 +23,8 @@ import {
   MarketplaceGig,
   MarketplaceJob,
   MarketplaceProposal,
-  MarketplaceOrder
+  MarketplaceOrder,
+  DigitalProduct
 } from '../types';
 import {
   initialSiteSettings,
@@ -38,7 +39,8 @@ import {
   initialGigs,
   initialJobs,
   initialProposals,
-  initialMarketplaceOrders
+  initialMarketplaceOrders,
+  initialDigitalProducts
 } from '../data/initialData';
 
 interface DataContextType {
@@ -609,6 +611,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
+          const officialIds = ['web-dev', 'digital-marketing', 'graphics-design', 'app-development', 'seo-optimization', 'video-editing', 'cyber-security', 'software-dev'];
+          const missingOfficial = initialGigs.filter(g => officialIds.includes(g.id) && !parsed.some(p => p.id === g.id));
+          if (missingOfficial.length > 0) {
+            return [...missingOfficial, ...parsed];
+          }
           return parsed;
         }
       } catch {}

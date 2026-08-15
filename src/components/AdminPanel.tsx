@@ -281,6 +281,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ setActiveTab }) => {
   const [mktOrderStatusFilter, setMktOrderStatusFilter] = useState<string>('all');
   const [bulkMktOrderTargetStatus, setBulkMktOrderTargetStatus] = useState<string>('completed');
 
+  // Office Projects Management States
+  const [officeSearchQuery, setOfficeSearchQuery] = useState<string>('');
+  const [officeStatusFilter, setOfficeStatusFilter] = useState<string>('all');
+  const [officeDeliveryModalOrder, setOfficeDeliveryModalOrder] = useState<MarketplaceOrder | null>(null);
+  const [officeDeliveryUrl, setOfficeDeliveryUrl] = useState<string>('');
+  const [officeDeliveryNote, setOfficeDeliveryNote] = useState<string>('');
+  const [officeAssignModalOrder, setOfficeAssignModalOrder] = useState<MarketplaceOrder | null>(null);
+  const [officeAssignee, setOfficeAssignee] = useState<string>('');
+  const [officeNoteModalOrder, setOfficeNoteModalOrder] = useState<MarketplaceOrder | null>(null);
+  const [officeUpdateNoteText, setOfficeUpdateNoteText] = useState<string>('');
+  const [officeActionMsg, setOfficeActionMsg] = useState<string>('');
+
   // Course Orders Filtering & Bulk Handlers
   const filteredCourseOrders = orders.filter(o => {
     const matchesSearch = !orderSearchFilter || 
@@ -1026,14 +1038,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ setActiveTab }) => {
                       isActive: activeMainModule === 'marketplace',
                       onClick: () => {
                         setActiveMainModule('marketplace');
-                        if (!['services', 'marketplace', 'agency_clients', 'orders', 'financials'].includes(activeAdminTab)) {
+                        if (!['services', 'marketplace', 'agency_clients', 'orders', 'financials', 'office_projects'].includes(activeAdminTab)) {
                           setActiveAdminTab('services');
                         }
                       }
                     },
                     {
+                      id: 'office_projects',
+                      label: '৪. অফিস প্রজেক্টস',
+                      subText: 'অফিশিয়াল গিগ সার্ভিস অর্ডারস & প্রজেক্ট টিম',
+                      icon: Building2,
+                      badge: marketplaceOrders.filter(o => (o.sellerId === 'ptenit-agency' || o.isInternalStaff || o.sellerId === 'teacher-1' || ['web-dev', 'digital-marketing', 'graphics-design', 'app-development', 'seo-optimization', 'video-editing', 'cyber-security', 'software-dev'].includes(o.gigId || '') || o.type === 'custom_agency_order') && o.status !== 'completed').length || undefined,
+                      isActive: activeMainModule === 'office_projects' || activeAdminTab === 'office_projects',
+                      onClick: () => {
+                        setActiveMainModule('office_projects');
+                        setActiveAdminTab('office_projects');
+                      }
+                    },
+                    {
                       id: 'settings',
-                      label: '৪. সেটিংস',
+                      label: '৫. সেটিংস',
                       subText: 'সাইট কনফিগ, গ্যালারি & পেজ',
                       icon: Settings,
                       isActive: activeMainModule === 'settings',
@@ -1590,10 +1614,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ setActiveTab }) => {
               { id: 'billing_verify', label: '⚡ বিল লেজার & অটো-ভেরিফাই', icon: ShieldCheck, badge: companyBills.filter(b => b.status === 'pending').length },
               { id: 'financials', label: 'একাডেমি ফিনান্সিয়ালস', icon: DollarSign }
             ];
+          } else if (currentModule === 'office_projects') {
+            categoryTitle = '🏢 অফিস প্রজেক্টস মডিউল:';
+            categoryColor = 'text-amber-400';
+            subTabs = [
+              { id: 'office_projects', label: 'অফিস প্রজেক্ট অর্ডারস & ওয়ার্ক হাব', icon: Building2, badge: marketplaceOrders.filter(o => (o.sellerId === 'ptenit-agency' || o.isInternalStaff || o.sellerId === 'teacher-1' || ['web-dev', 'digital-marketing', 'graphics-design', 'app-development', 'seo-optimization', 'video-editing', 'cyber-security', 'software-dev'].includes(o.gigId || '') || o.type === 'custom_agency_order') && o.status !== 'completed').length },
+              { id: 'services', label: 'অফিস সার্ভিসেস তালিকা', icon: Briefcase },
+              { id: 'agency_clients', label: 'অফিস ক্লায়েন্টস', icon: Users }
+            ];
           } else if (currentModule === 'marketplace') {
             categoryTitle = '💼 মার্কেটপ্লেস মডিউল:';
             categoryColor = 'text-purple-400';
             subTabs = [
+              { id: 'office_projects', label: '🏢 অফিস প্রজেক্টস', icon: Building2, badge: marketplaceOrders.filter(o => (o.sellerId === 'ptenit-agency' || o.isInternalStaff || o.sellerId === 'teacher-1' || ['web-dev', 'digital-marketing', 'graphics-design', 'app-development', 'seo-optimization', 'video-editing', 'cyber-security', 'software-dev'].includes(o.gigId || '') || o.type === 'custom_agency_order') && o.status !== 'completed').length },
               { id: 'services', label: 'সার্ভিসসমূহ', icon: Briefcase },
               { id: 'marketplace', label: 'জবস & কাজ', icon: ShoppingBag, badge: jobs.filter(j => j.status === 'open').length },
               { id: 'agency_clients', label: 'ক্লায়েন্টস', icon: Building2 },
@@ -2799,6 +2832,510 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ setActiveTab }) => {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* TAB: OFFICE PROJECTS & AGENCY WORK MANAGEMENT */}
+        {activeAdminTab === 'office_projects' && (
+          <div className="space-y-6 font-bengali">
+            {/* Action Banner */}
+            {officeActionMsg && (
+              <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-2xl flex items-center justify-between text-sm font-bold animate-fadeIn">
+                <span>{officeActionMsg}</span>
+                <button onClick={() => setOfficeActionMsg('')} className="text-xs bg-emerald-500/20 px-2 py-1 rounded-lg hover:bg-emerald-500/30">বন্ধ করুন</button>
+              </div>
+            )}
+
+            {/* Header Banner */}
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-slate-900 border border-slate-800 p-6 rounded-3xl shadow-xl">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
+                    <Building2 className="w-7 h-7 text-amber-400" /> পিটেন আইটি অফিশিয়াল প্রজেক্টস হাব
+                  </h2>
+                  <span className="px-3.5 py-1.5 bg-amber-500/20 text-amber-400 text-xs sm:text-sm font-black rounded-full border border-amber-500/40 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4" /> অফিশিয়াল গ্যারান্টিযুক্ত সার্ভিসসমূহ
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-300 font-medium">
+                  গ্রাহকদের পক্ষ থেকে অফিশিয়াল এজেন্সি প্যাকেজ ও প্রজেক্ট অর্ডারগুলোর ডেভেলপমেন্ট, টিম ডেসপ্যাচ, স্ট্যাটাস ট্র্যাকিং ও ফাইল ডেলিভারি ম্যানেজ করুন।
+                </p>
+              </div>
+
+              {/* Stats Overview */}
+              {(() => {
+                const isAgencyOrder = (o: MarketplaceOrder) => 
+                  o.sellerId === 'ptenit-agency' || 
+                  o.isInternalStaff || 
+                  o.type === 'custom_agency_order' ||
+                  ['web-dev', 'digital-marketing', 'graphics-design', 'app-development', 'seo-optimization', 'video-editing', 'cyber-security', 'software-dev'].includes(o.gigId || '') ||
+                  o.sellerId === 'teacher-1';
+                
+                const officeOrdersList = marketplaceOrders.filter(isAgencyOrder);
+                const totalIncome = officeOrdersList.reduce((acc, curr) => acc + (curr.amount || 0), 0);
+                const activeCount = officeOrdersList.filter(o => o.status === 'in_progress' || o.status === 'pending' || o.status === 'pending_approval').length;
+                const completedCount = officeOrdersList.filter(o => o.status === 'completed' || o.status === 'in_review').length;
+
+                return (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 w-full md:w-auto">
+                    <div className="bg-slate-950/80 p-3.5 rounded-2xl border border-slate-800 text-center">
+                      <p className="text-[10px] text-slate-400 font-bold">মোট প্রজেক্ট</p>
+                      <p className="text-lg font-black text-amber-400">{officeOrdersList.length} টি</p>
+                    </div>
+                    <div className="bg-slate-950/80 p-3.5 rounded-2xl border border-slate-800 text-center">
+                      <p className="text-[10px] text-slate-400 font-bold">চলতি কাজ</p>
+                      <p className="text-lg font-black text-sky-400">{activeCount} টি</p>
+                    </div>
+                    <div className="bg-slate-950/80 p-3.5 rounded-2xl border border-slate-800 text-center col-span-2 sm:col-span-1">
+                      <p className="text-[10px] text-slate-400 font-bold">মোট ভ্যালু</p>
+                      <p className="text-lg font-black text-emerald-400">৳{totalIncome.toLocaleString('bn-BD')}</p>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Filter & Search Bar */}
+            <div className="flex flex-col md:flex-row gap-3 items-center justify-between bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+              {/* Search */}
+              <div className="relative w-full md:w-80">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                <input
+                  type="text"
+                  placeholder="অর্ডার ID, বায়ারের নাম বা ইমেইল খুজুন..."
+                  value={officeSearchQuery}
+                  onChange={(e) => setOfficeSearchQuery(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                />
+              </div>
+
+              {/* Status Filter Tabs */}
+              <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0 no-scrollbar">
+                {[
+                  { id: 'all', label: 'সকল' },
+                  { id: 'pending', label: 'নতুন অর্ডার' },
+                  { id: 'in_progress', label: 'কাজ চলছে' },
+                  { id: 'in_review', label: 'ডেলিভারড' },
+                  { id: 'completed', label: 'সম্পন্ন' },
+                  { id: 'cancelled', label: 'বাতিল' }
+                ].map(st => (
+                  <button
+                    key={st.id}
+                    onClick={() => setOfficeStatusFilter(st.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                      officeStatusFilter === st.id
+                        ? 'bg-amber-500 text-slate-950 shadow-md font-black'
+                        : 'bg-slate-950 text-slate-300 hover:bg-slate-800 border border-slate-800'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Projects Orders List */}
+            {(() => {
+              const isAgencyOrder = (o: MarketplaceOrder) => 
+                o.sellerId === 'ptenit-agency' || 
+                o.isInternalStaff || 
+                o.type === 'custom_agency_order' ||
+                ['web-dev', 'digital-marketing', 'graphics-design', 'app-development', 'seo-optimization', 'video-editing', 'cyber-security', 'software-dev'].includes(o.gigId || '') ||
+                o.sellerId === 'teacher-1';
+
+              let list = marketplaceOrders.filter(isAgencyOrder);
+
+              if (officeSearchQuery) {
+                const q = officeSearchQuery.toLowerCase();
+                list = list.filter(o => 
+                  o.id.toLowerCase().includes(q) ||
+                  o.buyerName.toLowerCase().includes(q) ||
+                  (o.buyerEmail && o.buyerEmail.toLowerCase().includes(q)) ||
+                  o.title.toLowerCase().includes(q) ||
+                  (o.transactionId && o.transactionId.toLowerCase().includes(q))
+                );
+              }
+
+              if (officeStatusFilter !== 'all') {
+                if (officeStatusFilter === 'pending') {
+                  list = list.filter(o => o.status === 'pending' || o.status === 'pending_approval');
+                } else {
+                  list = list.filter(o => o.status === officeStatusFilter);
+                }
+              }
+
+              if (list.length === 0) {
+                return (
+                  <div className="bg-slate-900 border border-slate-800 rounded-3xl p-12 text-center space-y-3">
+                    <Building2 className="w-12 h-12 text-slate-600 mx-auto" />
+                    <h3 className="text-lg font-bold text-slate-300">কোনো অফিস প্রজেক্ট পাওয়া যায়নি</h3>
+                    <p className="text-xs text-slate-500">গ্রাহকগণ আমাদের ওয়েবসাইট থেকে অফিস প্যাকেজ অর্ডার করলে তা এখানে রিয়েল-টাইমে দেখতে পাবেন।</p>
+                  </div>
+                );
+              }
+
+              return (
+                <div className="grid grid-cols-1 gap-4">
+                  {list.map(ord => {
+                    const statusBadgeClass = 
+                      ord.status === 'completed' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40' :
+                      ord.status === 'in_progress' ? 'bg-sky-500/20 text-sky-400 border-sky-500/40' :
+                      ord.status === 'in_review' ? 'bg-amber-500/20 text-amber-400 border-amber-500/40' :
+                      ord.status === 'cancelled' ? 'bg-rose-500/20 text-rose-400 border-rose-500/40' :
+                      'bg-purple-500/20 text-purple-400 border-purple-500/40';
+
+                    const statusLabel = 
+                      ord.status === 'completed' ? 'সম্পন্ন (Completed)' :
+                      ord.status === 'in_progress' ? 'কাজ চলছে (In Progress)' :
+                      ord.status === 'in_review' ? 'ডেলিভারি জমা (In Review)' :
+                      ord.status === 'cancelled' ? 'বাতিলকৃত' : 'নতুন অর্ডার (Pending)';
+
+                    return (
+                      <div key={ord.id} className="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-3xl p-5 shadow-lg space-y-4 transition-all">
+                        {/* Top Card Bar */}
+                        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-800/80 pb-4">
+                          <div className="flex items-center gap-3 flex-wrap">
+                            <span className="text-xs font-mono font-bold text-slate-400 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
+                              #{ord.id}
+                            </span>
+                            <span className={`px-3 py-1 text-xs font-bold rounded-full border ${statusBadgeClass}`}>
+                              {statusLabel}
+                            </span>
+                            {ord.packageType && (
+                              <span className="px-2.5 py-1 bg-amber-500/10 text-amber-400 border border-amber-500/30 text-xs font-black rounded-full">
+                                {ord.packageType} প্যাকেজ
+                              </span>
+                            )}
+                            <span className="text-xs text-slate-400 font-medium">
+                              তারিখ: {ord.createdAt}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-slate-400">মূল্য:</span>
+                            <span className="text-lg font-black text-emerald-400">৳{ord.amount?.toLocaleString('bn-BD')}</span>
+                          </div>
+                        </div>
+
+                        {/* Order Body Details */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          {/* Service Details */}
+                          <div className="md:col-span-2 space-y-2">
+                            <h3 className="text-base font-bold text-white flex items-center gap-2">
+                              <Briefcase className="w-4 h-4 text-amber-400" /> {ord.title}
+                            </h3>
+                            <div className="flex items-center gap-4 text-xs text-slate-400 flex-wrap">
+                              <span>ক্যাটাগরি: <strong className="text-slate-200">{ord.category || 'General Agency'}</strong></span>
+                              {ord.paymentMethod && <span>পেমেন্ট মাধ্যম: <strong className="text-amber-400">{ord.paymentMethod}</strong></span>}
+                              {ord.transactionId && <span>TrxID: <strong className="text-sky-400 font-mono">{ord.transactionId}</strong></span>}
+                            </div>
+
+                            {ord.deliveryNote && (
+                              <div className="p-3 bg-slate-950 rounded-2xl border border-slate-800 text-xs space-y-1">
+                                <span className="font-bold text-amber-400">প্রজেক্ট ফাইল ডেলিভারি নোট:</span>
+                                <p className="text-slate-300">{ord.deliveryNote}</p>
+                                {ord.deliveryFileUrl && (
+                                  <a href={ord.deliveryFileUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sky-400 underline font-bold mt-1">
+                                    <ExternalLink className="w-3.5 h-3.5" /> ডেলিভারি ফাইল লিংক দেখুন
+                                  </a>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Updates Timeline */}
+                            {ord.updates && ord.updates.length > 0 && (
+                              <div className="space-y-1.5 pt-2">
+                                <span className="text-[11px] font-bold text-slate-400">কাজের সাম্প্রতিক আপডেটসমূহ:</span>
+                                <div className="space-y-1 max-h-24 overflow-y-auto pr-1">
+                                  {ord.updates.slice(-2).map((upd, idx) => (
+                                    <div key={idx} className="p-2 bg-slate-950/60 rounded-xl border border-slate-800 text-[11px] text-slate-300 flex items-start gap-2">
+                                      <CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                                      <div>
+                                        <span className="text-slate-400 font-mono">[{upd.date}] {upd.sender}: </span>
+                                        <span>{upd.note}</span>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Client & Assigned Staff Info */}
+                          <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-3">
+                            <div>
+                              <span className="text-[11px] text-slate-400 font-bold block mb-1">গ্রাহকের তথ্য (Buyer Info):</span>
+                              <p className="text-xs font-bold text-white">{ord.buyerName}</p>
+                              {ord.buyerEmail && <p className="text-[11px] text-slate-400">{ord.buyerEmail}</p>}
+                              {ord.buyerPhone && <p className="text-[11px] text-sky-400 font-mono">{ord.buyerPhone}</p>}
+                            </div>
+
+                            <div className="border-t border-slate-800/80 pt-2">
+                              <span className="text-[11px] text-slate-400 font-bold block mb-1">দায়িত্বপ্রাপ্ত স্টাফ / বিশেষজ্ঞ:</span>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-bold text-amber-400">
+                                  {ord.assignedExpert || 'পিটেন আইটি হেড টিম'}
+                                </span>
+                                <button
+                                  onClick={() => {
+                                    setOfficeAssignModalOrder(ord);
+                                    setOfficeAssignee(ord.assignedExpert || 'তানভীর আহমেদ');
+                                  }}
+                                  className="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg border border-slate-700 cursor-pointer"
+                                >
+                                  পরিবর্তন
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Bottom Action Controls */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {/* Start Work Button */}
+                            {ord.status !== 'in_progress' && ord.status !== 'completed' && ord.status !== 'cancelled' && (
+                              <button
+                                onClick={() => {
+                                  updateMarketplaceOrderStatus?.(ord.id, 'in_progress', 'পিটেন আইটি প্রজেক্ট টিম কর্তৃক কাজ শুরু করা হয়েছে।');
+                                  setOfficeActionMsg(`অর্ডার #${ord.id} এর কাজ শুরু করা হয়েছে!`);
+                                }}
+                                className="px-3 py-1.5 bg-sky-500 hover:bg-sky-600 text-slate-950 text-xs font-black rounded-xl cursor-pointer shadow-md shadow-sky-500/20 flex items-center gap-1"
+                              >
+                                ▶️ কাজ শুরু করুন
+                              </button>
+                            )}
+
+                            {/* Delivery Button */}
+                            {ord.status !== 'completed' && ord.status !== 'cancelled' && (
+                              <button
+                                onClick={() => {
+                                  setOfficeDeliveryModalOrder(ord);
+                                  setOfficeDeliveryUrl(ord.deliveryFileUrl || '');
+                                  setOfficeDeliveryNote(ord.deliveryNote || '');
+                                }}
+                                className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black rounded-xl cursor-pointer shadow-md shadow-amber-500/20 flex items-center gap-1"
+                              >
+                                🚀 প্রজেক্ট ফাইল ডেলিভারি দিন
+                              </button>
+                            )}
+
+                            {/* Add Note Button */}
+                            <button
+                              onClick={() => {
+                                setOfficeNoteModalOrder(ord);
+                                setOfficeUpdateNoteText('');
+                              }}
+                              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl cursor-pointer border border-slate-700 flex items-center gap-1"
+                            >
+                              💬 আপডেট যোগ করুন
+                            </button>
+
+                            {/* Mark Completed Button */}
+                            {ord.status !== 'completed' && ord.status !== 'cancelled' && (
+                              <button
+                                onClick={() => {
+                                  updateMarketplaceOrderStatus?.(ord.id, 'completed', 'প্রজেক্ট সফলভাবে সম্পূর্ণ ও ক্লায়েন্টকে হ্যান্ডওভার করা হয়েছে।');
+                                  setOfficeActionMsg(`অর্ডার #${ord.id} সম্পন্ন হয়েছে!`);
+                                }}
+                                className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-black rounded-xl cursor-pointer shadow-md shadow-emerald-500/20 flex items-center gap-1"
+                              >
+                                ✅ সম্পন্ন মার্ক করুন
+                              </button>
+                            )}
+                          </div>
+
+                          {/* Cancel Button */}
+                          {ord.status !== 'cancelled' && ord.status !== 'completed' && (
+                            <button
+                              onClick={() => {
+                                if (confirm(`আপনি কি নিশ্চিত যে অর্ডার #${ord.id} বাতিল করতে চান?`)) {
+                                  updateMarketplaceOrderStatus?.(ord.id, 'cancelled', 'অফিস এডমিন কর্তৃক অর্ডারটি বাতিল করা হয়েছে।');
+                                  setOfficeActionMsg(`অর্ডার #${ord.id} বাতিল করা হয়েছে।`);
+                                }
+                              }}
+                              className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 text-xs font-bold rounded-xl cursor-pointer border border-rose-500/30"
+                            >
+                              ❌ বাতিল
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+
+            {/* Delivery Modal */}
+            {officeDeliveryModalOrder && (
+              <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl animate-scaleUp font-bengali">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <h3 className="text-lg font-black text-white flex items-center gap-2">
+                      <Send className="w-5 h-5 text-amber-400" /> প্রজেক্ট ফাইল ও ডেলিভারি সাবমিশন
+                    </h3>
+                    <button onClick={() => setOfficeDeliveryModalOrder(null)} className="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+                  </div>
+
+                  <p className="text-xs text-slate-300">
+                    অর্ডার <strong>#{officeDeliveryModalOrder.id}</strong> ({officeDeliveryModalOrder.title}) এর ফাইনাল ডেলিভারি লিংক ও ক্লায়েন্ট মেসেজ দিন:
+                  </p>
+
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-xs font-bold text-slate-300 block mb-1">প্রজেক্ট / ডেলিভারি ড্রাইভ বা জিপ লিংক:</label>
+                      <input
+                        type="url"
+                        placeholder="https://drive.google.com/file/d/..."
+                        value={officeDeliveryUrl}
+                        onChange={(e) => setOfficeDeliveryUrl(e.target.value)}
+                        className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-slate-300 block mb-1">ডেলিভারি নোট ও ক্লায়েন্ট ইনস্ট্রাকশন:</label>
+                      <textarea
+                        rows={4}
+                        placeholder="আপনার প্রজেক্টের যাবতীয় সোর্স কোড ও ফাইল প্রস্তুত করে লিংক প্রদান করা হলো..."
+                        value={officeDeliveryNote}
+                        onChange={(e) => setOfficeDeliveryNote(e.target.value)}
+                        className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                      ></textarea>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+                    <button
+                      onClick={() => setOfficeDeliveryModalOrder(null)}
+                      className="px-4 py-2 bg-slate-800 text-slate-300 text-xs font-bold rounded-xl cursor-pointer hover:bg-slate-700"
+                    >
+                      বাতিল
+                    </button>
+                    <button
+                      onClick={() => {
+                        updateMarketplaceOrderStatus?.(
+                          officeDeliveryModalOrder.id,
+                          'in_review',
+                          `প্রজেক্ট ফাইনাল ডেলিভারি সম্পন্ন! লিংক: ${officeDeliveryUrl || 'N/A'}. নোট: ${officeDeliveryNote || 'ধন্যবাদ!'}`
+                        );
+                        setOfficeActionMsg(`অর্ডার #${officeDeliveryModalOrder.id} এর প্রজেক্ট ডেলিভারি সম্পন্ন হয়েছে!`);
+                        setOfficeDeliveryModalOrder(null);
+                      }}
+                      className="px-5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black rounded-xl cursor-pointer shadow-lg shadow-amber-500/20"
+                    >
+                      ডেলিভারি সাবমিট করুন
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Assign Staff Modal */}
+            {officeAssignModalOrder && (
+              <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl font-bengali">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <h3 className="text-lg font-black text-white flex items-center gap-2">
+                      <Users className="w-5 h-5 text-amber-400" /> স্টাফ ডেসপ্যাচ নিয়োগ
+                    </h3>
+                    <button onClick={() => setOfficeAssignModalOrder(null)} className="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+                  </div>
+
+                  <p className="text-xs text-slate-300">
+                    অর্ডার <strong>#{officeAssignModalOrder.id}</strong> এর কাজের জন্য দায়িত্বপ্রাপ্ত এক্সপার্ট বা স্টাফ নির্বাচন করুন:
+                  </p>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-300 block mb-1">অফিস স্টাফ / টিম লিড:</label>
+                    <select
+                      value={officeAssignee}
+                      onChange={(e) => setOfficeAssignee(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                    >
+                      {agencyStaff.map(s => (
+                        <option key={s.id} value={s.name}>
+                          {s.name} — {s.category} ({s.title})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+                    <button
+                      onClick={() => setOfficeAssignModalOrder(null)}
+                      className="px-4 py-2 bg-slate-800 text-slate-300 text-xs font-bold rounded-xl cursor-pointer hover:bg-slate-700"
+                    >
+                      বাতিল
+                    </button>
+                    <button
+                      onClick={() => {
+                        updateMarketplaceOrderStatus?.(
+                          officeAssignModalOrder.id,
+                          officeAssignModalOrder.status,
+                          `প্রজেক্টের মূল দায়িত্ব অর্পণ করা হয়েছে এক্সপার্ট: ${officeAssignee} এর উপর।`
+                        );
+                        setOfficeActionMsg(`অর্ডার #${officeAssignModalOrder.id} এর দায়িত্ব ${officeAssignee} কে দেওয়া হয়েছে।`);
+                        setOfficeAssignModalOrder(null);
+                      }}
+                      className="px-5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black rounded-xl cursor-pointer shadow-lg shadow-amber-500/20"
+                    >
+                      নিয়োগ নিশ্চিত করুন
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Note Progress Modal */}
+            {officeNoteModalOrder && (
+              <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl font-bengali">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <h3 className="text-lg font-black text-white flex items-center gap-2">
+                      <MessageSquare className="w-5 h-5 text-amber-400" /> কাজের প্রোগ্রেস আপডেট
+                    </h3>
+                    <button onClick={() => setOfficeNoteModalOrder(null)} className="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-slate-300 block mb-1">গ্রাহকের জন্য প্রোগ্রেস নোট টাইপ করুন:</label>
+                    <textarea
+                      rows={3}
+                      placeholder="যেমন: ব্যাকএন্ড ও ডাটাবেজ ইন্টিগ্রেশনের কাজ সম্পন্ন হয়েছে, ফ্রন্টএন্ড UI এর কাজ চলছে..."
+                      value={officeUpdateNoteText}
+                      onChange={(e) => setOfficeUpdateNoteText(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                    ></textarea>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+                    <button
+                      onClick={() => setOfficeNoteModalOrder(null)}
+                      className="px-4 py-2 bg-slate-800 text-slate-300 text-xs font-bold rounded-xl cursor-pointer hover:bg-slate-700"
+                    >
+                      বাতিল
+                    </button>
+                    <button
+                      disabled={!officeUpdateNoteText.trim()}
+                      onClick={() => {
+                        updateMarketplaceOrderStatus?.(
+                          officeNoteModalOrder.id,
+                          officeNoteModalOrder.status,
+                          officeUpdateNoteText
+                        );
+                        setOfficeActionMsg(`অর্ডার #${officeNoteModalOrder.id} তে আপডেট প্রকাশ করা হয়েছে।`);
+                        setOfficeNoteModalOrder(null);
+                      }}
+                      className="px-5 py-2 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-slate-950 text-xs font-black rounded-xl cursor-pointer shadow-lg shadow-amber-500/20"
+                    >
+                      পোস্ট আপডেট
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

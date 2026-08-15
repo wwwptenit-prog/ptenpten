@@ -11,7 +11,8 @@ import {
   MarketplaceGig,
   MarketplaceJob,
   MarketplaceProposal,
-  MarketplaceOrder
+  MarketplaceOrder,
+  DigitalProduct
 } from '../types';
 
 export const initialSiteSettings: SiteSettings = {
@@ -2006,6 +2007,198 @@ export const initialCertificates: Certificate[] = [
 
 export const initialGigs: MarketplaceGig[] = [
   {
+    id: "web-dev",
+    sellerId: "ptenit-agency",
+    sellerName: "PTENit Official Agency",
+    sellerAvatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+    sellerTitle: "Official IT & Software Agency",
+    sellerRating: 5.0,
+    isAgencyStaff: true,
+    title: "PTENit অফিশিয়াল ওয়েভ ডিজাইন ও ডায়নামিক কাস্টম ডেভেলপমেন্ট সার্ভিস",
+    category: "Development",
+    description: "আমরা আধুনিক React, Next.js, WordPress এবং E-Commerce ফ্রেমওয়ার্ক ব্যবহার করে হাই-স্পিড ও রেসপন্সিভ ওয়েবসাইট তৈরি করি। আপনার ব্র্যান্ডের জন্য উপযোগী কাস্টম UI/UX ডিজাইন এবং সিকিউর ব্যাকএন্ড সাপোর্ট অন্তর্ভুক্ত।",
+    thumbnail: "https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fit=crop&w=800&q=80",
+    packages: {
+      basic: { name: "Landing Page / Single Page", price: 15000, deliveryDays: 4, revisions: 3, features: ["Mobile Responsive Layout", "Speed Optimization", "Free Hosting Setup"] },
+      standard: { name: "Dynamic Business Website", price: 35000, deliveryDays: 7, revisions: 5, features: ["Up to 10 Pages", "Admin CMS Panel", "SEO Structure", "bKash/SSL Integration"] },
+      premium: { name: "Custom E-Commerce & Web App", price: 75000, deliveryDays: 15, revisions: "Unlimited", features: ["Full Custom Tech Stack", "Payment Gateways", "1 Year Support", "Source Code Included"] }
+    },
+    rating: 5.0,
+    reviewsCount: 48,
+    salesCount: 152,
+    status: "active",
+    offerBadge: "অফিশিয়াল গ্যারান্টি",
+    createdAt: "2026-01-01"
+  },
+  {
+    id: "digital-marketing",
+    sellerId: "ptenit-agency",
+    sellerName: "PTENit Official Agency",
+    sellerAvatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+    sellerTitle: "Official IT & Software Agency",
+    sellerRating: 4.9,
+    isAgencyStaff: true,
+    title: "PTENit অফিশিয়াল টার্গেটেড ডিজিটাল মার্কেটিং ও ফেসবুক-গুগল এডস প্যাকেজ",
+    category: "Marketing",
+    description: "আপনার ব্যবসার সেলস ও ব্র্যান্ড ভ্যালু বহুগুণ বাড়াতে টার্গেটেড ডিজিটাল মার্কেটিং সেবা। ফেসবুক এডস ক্যাম্পেইন, গুগল পিসি এডস, ডিসপ্লে এডস এবং লিড জেনারেশনের মাধ্যমে সর্বোচ্চ ROI নিশ্চিত করা হয়।",
+    thumbnail: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80",
+    packages: {
+      basic: { name: "Starter Ad Campaign", price: 8000, deliveryDays: 7, revisions: 2, features: ["Audience Targeting", "Pixel & Event Setup", "Ad Copywriting"] },
+      standard: { name: "Growth Sales Funnel", price: 18000, deliveryDays: 15, revisions: 4, features: ["Facebook + Google Ads", "Custom Visual Creatives", "Weekly Performance Report"] },
+      premium: { name: "Enterprise Brand Growth", price: 40000, deliveryDays: 30, revisions: "Unlimited", features: ["Full Funnel Strategy", "Lead Gen & Remarketing", "Dedicated Account Manager"] }
+    },
+    rating: 4.9,
+    reviewsCount: 37,
+    salesCount: 110,
+    status: "active",
+    offerBadge: "অফিশিয়াল গ্যারান্টি",
+    createdAt: "2026-01-01"
+  },
+  {
+    id: "graphics-design",
+    sellerId: "ptenit-agency",
+    sellerName: "PTENit Official Agency",
+    sellerAvatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+    sellerTitle: "Official IT & Software Agency",
+    sellerRating: 5.0,
+    isAgencyStaff: true,
+    title: "PTENit অফিশিয়াল গ্রাফিক্স ডিজাইন, লোগো ও ইউআই/ইউএক্স ব্র্যান্ডিং",
+    category: "Graphics & Design",
+    description: "প্রফেশনাল লোগো ডিজাইন, ব্র্যান্ড আইডেন্টিটি, সোশ্যাল মিডিয়া ব্যানার এবং মোবাইল/ওয়েব অ্যাপ ইউআই ইউএক্স ডিজাইন সেবা।",
+    thumbnail: "https://images.unsplash.com/photo-1626785774573-4b799315345d?auto=format&fit=crop&w=800&q=80",
+    packages: {
+      basic: { name: "Logo & Brand Essentials", price: 5000, deliveryDays: 3, revisions: 3, features: ["Vector Logo", "Business Card", "Source Files"] },
+      standard: { name: "Full Social Brand Kit", price: 12000, deliveryDays: 5, revisions: 5, features: ["Logo + Brand Book", "10 Social Posts", "Vector Source"] },
+      premium: { name: "Complete Product UI/UX", price: 30000, deliveryDays: 10, revisions: "Unlimited", features: ["Figma Design System", "Full App UI/UX", "Interactive Prototype"] }
+    },
+    rating: 5.0,
+    reviewsCount: 29,
+    salesCount: 88,
+    status: "active",
+    offerBadge: "অফিশিয়াল গ্যারান্টি",
+    createdAt: "2026-01-01"
+  },
+  {
+    id: "app-development",
+    sellerId: "ptenit-agency",
+    sellerName: "PTENit Official Agency",
+    sellerAvatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+    sellerTitle: "Official IT & Software Agency",
+    sellerRating: 5.0,
+    isAgencyStaff: true,
+    title: "PTENit অফিশিয়াল এন্ড্রয়েড ও আইওএস মোবাইল অ্যাপ ডেভেলপমেন্ট",
+    category: "Development",
+    description: "রিয়েক্ট নেটিভ ও ফ্লটার ফ্রেমওয়ার্কে এন্ড্রয়েড ও আইওএস দুটি প্লাটফর্মের জন্য দৃষ্টিনন্দন মোবাইল অ্যাপ্লিকেশন ডেভেলপমেন্ট।",
+    thumbnail: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=800&q=80",
+    packages: {
+      basic: { name: "Basic Android App", price: 25000, deliveryDays: 7, revisions: 3, features: ["Android APK", "UI Screens", "Firebase Backend"] },
+      standard: { name: "Cross-Platform App (Android & iOS)", price: 55000, deliveryDays: 14, revisions: 5, features: ["Android & iOS Builds", "Push Notifications", "Admin Panel"] },
+      premium: { name: "Enterprise SaaS App", price: 120000, deliveryDays: 30, revisions: "Unlimited", features: ["Play Store & App Store Publish", "Full API Engine", "1 Year Warranty"] }
+    },
+    rating: 5.0,
+    reviewsCount: 31,
+    salesCount: 65,
+    status: "active",
+    offerBadge: "অফিশিয়াল গ্যারান্টি",
+    createdAt: "2026-01-01"
+  },
+  {
+    id: "seo-optimization",
+    sellerId: "ptenit-agency",
+    sellerName: "PTENit Official Agency",
+    sellerAvatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+    sellerTitle: "Official IT & Software Agency",
+    sellerRating: 4.9,
+    isAgencyStaff: true,
+    title: "PTENit অফিশিয়াল এডভান্সড এসইও ও ওয়েবসাইট র‍্যাংকিং সার্ভিস",
+    category: "Marketing",
+    description: "গুগলের প্রথম পেজে ওয়েবসাইট টেকনিক্যাল এসইও, অন-পেজ ও হাই অথরিটি অফ-পেজ ব্যাকলিংক এর মাধ্যমে র‍্যাংক করান।",
+    thumbnail: "https://images.unsplash.com/photo-1571721795195-a2ca2d3370a9?auto=format&fit=crop&w=800&q=80",
+    packages: {
+      basic: { name: "Technical Audit & On-Page", price: 10000, deliveryDays: 5, revisions: 3, features: ["Audit Report", "Meta Tags Fix", "Speed Optimization"] },
+      standard: { name: "Monthly SEO Boost", price: 22000, deliveryDays: 30, revisions: 5, features: ["Keyword Rank Track", "20 High DA Backlinks", "Content Strategy"] },
+      premium: { name: "Complete Google Rank Guarantee", price: 45000, deliveryDays: 60, revisions: "Unlimited", features: ["First Page Goal", "Premium Guest Posts", "Technical & Local SEO"] }
+    },
+    rating: 4.9,
+    reviewsCount: 22,
+    salesCount: 54,
+    status: "active",
+    offerBadge: "অফিশিয়াল গ্যারান্টি",
+    createdAt: "2026-01-01"
+  },
+  {
+    id: "video-editing",
+    sellerId: "ptenit-agency",
+    sellerName: "PTENit Official Agency",
+    sellerAvatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+    sellerTitle: "Official IT & Software Agency",
+    sellerRating: 5.0,
+    isAgencyStaff: true,
+    title: "PTENit অফিশিয়াল প্রফেশনাল ভিডিও এডিটিং ও মোশন গ্রাফিক্স",
+    category: "Graphics & Design",
+    description: "ইউটিউব ভিডিও, ফেসবুক রিলস, কমার্শিয়াল এড ভিডিও এবং প্রমোশনাল এনিমেশন এডিটিং সেবা।",
+    thumbnail: "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=800&q=80",
+    packages: {
+      basic: { name: "Short Reel / TikTok", price: 3000, deliveryDays: 2, revisions: 2, features: ["Up to 60s", "Subtitles", "Sound Effects"] },
+      standard: { name: "YouTube / Corporate Video", price: 9000, deliveryDays: 4, revisions: 4, features: ["Up to 10 mins", "Color Grading", "Intro/Outro"] },
+      premium: { name: "Full Motion Graphic Commercial", price: 25000, deliveryDays: 7, revisions: "Unlimited", features: ["2D Animation", "Professional Voiceover", "4K Render"] }
+    },
+    rating: 5.0,
+    reviewsCount: 19,
+    salesCount: 42,
+    status: "active",
+    offerBadge: "অফিশিয়াল গ্যারান্টি",
+    createdAt: "2026-01-01"
+  },
+  {
+    id: "cyber-security",
+    sellerId: "ptenit-agency",
+    sellerName: "PTENit Official Agency",
+    sellerAvatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+    sellerTitle: "Official IT & Software Agency",
+    sellerRating: 5.0,
+    isAgencyStaff: true,
+    title: "PTENit অফিশিয়াল সাইবার সিকিউরিটি ও ওয়েবসাইট হ্যাকিং প্রোটেকশন",
+    category: "Development",
+    description: "সার্ভার সিকিউরিটি অডিট, পেনাল্টি রিমুভাল, মালওয়্যার ক্লিনআপ এবং ফায়ারওয়াল প্রটেকশন সেটআপ।",
+    thumbnail: "https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=800&q=80",
+    packages: {
+      basic: { name: "Malware Cleanup", price: 7000, deliveryDays: 2, revisions: 2, features: ["Virus Scan", "Blacklist Removal", "Basic Firewall"] },
+      standard: { name: "Full Server Audit", price: 18000, deliveryDays: 5, revisions: 4, features: ["Vulnerability Assessment", "SSL Hardening", "Database Shield"] },
+      premium: { name: "Enterprise Cyber Shield", price: 40000, deliveryDays: 14, revisions: "Unlimited", features: ["24/7 Monitoring", "DDoS Defense", "Penetration Testing Report"] }
+    },
+    rating: 5.0,
+    reviewsCount: 15,
+    salesCount: 38,
+    status: "active",
+    offerBadge: "অফিশিয়াল গ্যারান্টি",
+    createdAt: "2026-01-01"
+  },
+  {
+    id: "software-dev",
+    sellerId: "ptenit-agency",
+    sellerName: "PTENit Official Agency",
+    sellerAvatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+    sellerTitle: "Official IT & Software Agency",
+    sellerRating: 5.0,
+    isAgencyStaff: true,
+    title: "PTENit অফিশিয়াল কাস্টম সফটওয়্যার, ইআরপি ও পজ ম্যানেজমেন্ট সিস্টেম",
+    category: "Development",
+    description: "আপনার প্রতিষ্ঠান, শোরুম বা হাসপাতালের জন্য কাস্টম ইআরপি, ইনভেন্টরি, একাউন্টিং ও পজ সফটওয়্যার ডেভেলপমেন্ট।",
+    thumbnail: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80",
+    packages: {
+      basic: { name: "Starter POS / Inventory", price: 20000, deliveryDays: 7, revisions: 3, features: ["Billing System", "Stock Management", "Invoice Print"] },
+      standard: { name: "Complete ERP System", price: 60000, deliveryDays: 20, revisions: 5, features: ["Multi-Branch Support", "Accounting & Payroll", "Staff Permissions"] },
+      premium: { name: "Custom Enterprise Software", price: 150000, deliveryDays: 45, revisions: "Unlimited", features: ["Cloud & Desktop Synced", "Custom Workflow Engine", "Lifetime Source Code"] }
+    },
+    rating: 5.0,
+    reviewsCount: 26,
+    salesCount: 49,
+    status: "active",
+    offerBadge: "অফিশিয়াল গ্যারান্টি",
+    createdAt: "2026-01-01"
+  },
+  {
     id: "gig-1",
     sellerId: "teacher-1",
     sellerName: "প্রকৌশলী আল-আমিন",
@@ -2317,4 +2510,103 @@ export const initialMarketplaceOrders: MarketplaceOrder[] = [
     deadlineDate: "2026-02-05"
   }
 ];
+
+export const initialDigitalProducts: DigitalProduct[] = [
+  {
+    id: "dp-1",
+    title: "ফুল স্ট্যাক লারাভেল ও রিঅ্যাক্ট মাল্টি-ভেন্ডার ই-কমার্স সোর্স কোড",
+    category: "Source Code Script",
+    price: 3500,
+    originalPrice: 7000,
+    thumbnail: "https://images.unsplash.com/photo-1556742049-0a670f4a4591?auto=format&fit=crop&w=800&q=80",
+    shortDescription: "বিকাশ/নগদ পেমেন্ট গেটওয়ে, অ্যাডমিন প্যানেল ও ইনভেন্টরি সহ সম্পূর্ণ প্রস্তুত ই-কমার্স পোর্টাল সোর্স কোড।",
+    fullDescription: "এই ডিজিটাল সোর্স কোডটিতে রয়েছে সম্পূর্ণ প্রস্তুত লারাভেল ১০ ব্যাকএন্ড এবং রিঅ্যাক্ট ১৮ ফ্রন্টএন্ড। সাথে মোবাইল ফ্রেন্ডলি রেসপন্সিভ ডিজাইন, অটো বিকাশ ও নগদ পেমেন্ট গেটওয়ে, ইনভয়েস জেনারেটর এবং মাল্টি-ভেন্ডার ড্যাশবোর্ড। ক্রয় করার সাথে সাথেই আপনার রেজিস্টার্ড ইমেইলে ডাউনলোড ফাইল ও টিউটোরিয়াল গাইড চলে যাবে।",
+    deliveryType: "auto",
+    fileFormat: "ZIP Script",
+    fileSize: "85 MB",
+    rating: 5.0,
+    reviewsCount: 64,
+    salesCount: 182,
+    features: ["বিকাশ ও নগদ ইনটিগ্রেশন", "ইনভেন্টরি ও স্টক ম্যানেজমেন্ট", "ইমেইল ইনভয়েস জেনারেটর", "লাইফটাইম আপডেট ও সাপোর্ট"],
+    downloadUrl: "https://drive.google.com/file/d/ptenit-ecommerce-source-v2/view?usp=sharing",
+    licenseKey: "PTENIT-ECOM-2026-LNK98"
+  },
+  {
+    id: "dp-2",
+    title: "SaaS এআই চ্যাটবট ও অ্যাসিস্ট্যান্ট ওয়েব অ্যাপ (Next.js & Gemini API)",
+    category: "AI SaaS Script",
+    price: 4900,
+    originalPrice: 9500,
+    thumbnail: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80",
+    shortDescription: "গুগল জেমিনাই এআই দ্বারা চালিত অটোমেটেড এআই রাইটিং, চ্যাটবট ও ইমেজ জেনারেটর SaaS স্কিপ্ট।",
+    fullDescription: "Next.js 14 এবং Tailwind CSS দিয়ে তৈরি আল্ট্রা-ফাস্ট এআই চ্যাটবট ও কনটেন্ট রাইটার SaaS ওয়েব অ্যাপ। সাবস্ক্রিপশন প্ল্যান (বিকাশ/স্ট্রাইপ) এবং লাইভ এআই চ্যাট সাপোর্ট ইনক্লুডেড। পেমেন্ট কনফার্মেশনের সাথে সাথে অটোমেটিক আপনার ইমেইলে সোর্স কোড ফাইল ইনবক্স হবে।",
+    deliveryType: "auto",
+    fileFormat: "ZIP Source",
+    fileSize: "32 MB",
+    rating: 4.9,
+    reviewsCount: 42,
+    salesCount: 124,
+    features: ["Gemini 1.5 & Flash API", "সাবস্ক্রিপশন ও ক্রেডিট সিস্টেম", "রেসপন্সিভ রিঅ্যাক্ট ইউআই", "অটো ইমেইল কনফার্মেশন"],
+    downloadUrl: "https://drive.google.com/file/d/ptenit-ai-chatbot-saas/view?usp=sharing",
+    licenseKey: "PTENIT-AICHAT-9982-KEY"
+  },
+  {
+    id: "dp-3",
+    title: "স্কুল, কলেজ ও হসপিটাল ইআরপি ম্যানেজমেন্ট সফটওয়্যার সোর্স কোড",
+    category: "ERP Software",
+    price: 7500,
+    originalPrice: 15000,
+    thumbnail: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80",
+    shortDescription: "স্টুডেন্ট/পেশেন্ট ফি, অনলাইন টিচার ড্যাশবোর্ড, রসিদ ও অটো এসএমএস অ্যালার্ট সহ ফুল সফটওয়্যার।",
+    fullDescription: "স্কুল, কলেজ বা হসপিটাল অটোমেশনের জন্য অল-ইন-ওয়ান ক্লাউড ইআরপি সিস্টেম। পেমেন্ট শেষে অ্যাডমিন ম্যানুয়ালি আপনার ইমেইল ও অ্যাকাউন্ট ড্যাশবোর্ডে ফাইল ও ডেটাবেস সেটআপ লিঙ্ক ডেলিভারি দেবে।",
+    deliveryType: "manual",
+    fileFormat: "ZIP & MySQL",
+    fileSize: "140 MB",
+    rating: 5.0,
+    reviewsCount: 29,
+    salesCount: 88,
+    features: ["স্টুডেন্ট ও পেশেন্ট রেকর্ড", "বিকাশ অ্যাকাউন্ট ফি পেমেন্ট", "এসএমএস নোটিফিকেশন গেটওয়ে", "অ্যাডমিন ম্যানুয়াল ডেলিভারি"],
+    downloadUrl: "https://drive.google.com/file/d/ptenit-erp-school-hospital/view?usp=sharing",
+    licenseKey: "PTENIT-ERP-OFFICIAL-LICENSE"
+  },
+  {
+    id: "dp-4",
+    title: "ডিজিটাল মার্কেটিং বাল্ক এসএমএস ও ইমেইল অটোমেশন টুল (লাইফটাইম)",
+    category: "Marketing Automation",
+    price: 1990,
+    originalPrice: 4000,
+    thumbnail: "https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=800&q=80",
+    shortDescription: "এক ক্লিকে হাজার হাজার বাল্ক এসএমএস ও টার্গেটেড ইমেইল পাঠানোর সিকিউর ডেস্কটপ ও ওয়েব টুল।",
+    fullDescription: "ফেসবুক, গুগোল ও কাস্টমার লিড গ্রুপে বাল্ক মেসেজিং অটোমেশন টুল। ১০০% ডেলিভারি রেট, প্রক্সি ফিল্টার এবং লাইফটাইম অফিসিয়াল লাইসেন্স কি ইন্সট্যান্ট ইমেইল করা হবে।",
+    deliveryType: "auto",
+    fileFormat: "EXE Setup & Key",
+    fileSize: "18 MB",
+    rating: 4.8,
+    reviewsCount: 88,
+    salesCount: 310,
+    features: ["১ ক্লিকে বাল্ক এসএমএস সেন্ডিং", "ইমেইল টেমপ্লেট মেকার", "লাইফটাইম অফিশিয়াল কি", "ইনস্ট্যান্ট অটো ইমেইল ফাইল"],
+    downloadUrl: "https://drive.google.com/file/d/ptenit-marketing-automation/view?usp=sharing",
+    licenseKey: "PTENIT-AUTO-MARKETING-KEY"
+  },
+  {
+    id: "dp-5",
+    title: "১০০+ প্রিমিয়াম অ্যান্ড্রয়েড অ্যাপ ও ওয়েবসাইট UI/UX ডিজাইন বান্ডেল (Figma)",
+    category: "UI/UX Assets",
+    price: 990,
+    originalPrice: 2500,
+    thumbnail: "https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?auto=format&fit=crop&w=800&q=80",
+    shortDescription: "ই-কমার্স, রাইড শেয়ারিং, কোর্স পোর্টাল ও সোশ্যাল অ্যাপের ১০০+ ফিগমা সোর্স ফাইল ও ভেক্টর কিট।",
+    fullDescription: "ডিজাইনার ও ডেভেলপারদের জন্য মেগা ইউআই বান্ডেল। ১০০+ প্রিমিয়াম স্ক্রিন, কাস্টম ইল্যাস্ট্রেশন, ভেক্টর আইকন ও ফিগমা এক্সেস। পেমেন্টের সাথে সাথেই ইমেইলে লিঙ্ক চলে যাবে।",
+    deliveryType: "auto",
+    fileFormat: "Figma Cloud & Assets",
+    fileSize: "120 MB",
+    rating: 5.0,
+    reviewsCount: 112,
+    salesCount: 450,
+    features: ["১০০+ কমপ্লিট ইউআই স্ক্রিন", "১০০% কাস্টমাইজেবল ফিগমা", "ভেক্টর ইল্যাস্ট্রেশন ফাইল", "ইনস্ট্যান্ট অটো ফাইল ইমেইল"],
+    downloadUrl: "https://drive.google.com/file/d/ptenit-figma-uiux-bundle/view?usp=sharing",
+    licenseKey: "PTENIT-FIGMA-UIKIT-ACCESS"
+  }
+];
+
 
