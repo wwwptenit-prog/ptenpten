@@ -131,6 +131,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ setActiveTab }) => {
     directMessages = [],
     createJob,
     dispatchJobToStaff,
+    approveMentorApplication,
+    rejectMentorApplication,
     logout
   } = useData();
 
@@ -1583,7 +1585,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ setActiveTab }) => {
             subTabs = [
               { id: 'courses', label: 'কোর্সসমূহ', icon: BookOpen },
               { id: 'teachers', label: 'টিচারস', icon: Users, badge: payouts.filter(p => p.status === 'Pending').length },
-              { id: 'students', label: 'স্টুডেন্টস', icon: GraduationCap, badge: totalStudents },
+              { id: 'students', label: 'ইউজার ও গ্রাহকগণ', icon: Users, badge: totalStudents },
               { id: 'orders', label: 'কোর্স ক্রয় & পেমেন্ট হিস্টোরি', icon: CreditCard },
               { id: 'billing_verify', label: '⚡ বিল লেজার & অটো-ভেরিফাই', icon: ShieldCheck, badge: companyBills.filter(b => b.status === 'pending').length },
               { id: 'financials', label: 'একাডেমি ফিনান্সিয়ালস', icon: DollarSign }
@@ -2534,15 +2536,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ setActiveTab }) => {
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
-                    <Users className="w-6 h-6 text-[#1DB954]" /> রেজিস্টার্ড স্টুডেন্টস ক্যাটালগ ({users.length})
+                    <Users className="w-6 h-6 text-[#1DB954]" /> প্ল্যাটফর্ম ব্যবহারকারী ও স্পেশালিস্ট আবেদন কন্ট্রোল ({users.length})
                   </h2>
-                  <span className="px-3 py-1 bg-emerald-500/20 text-[#1DB954] text-xs font-black rounded-full border border-emerald-500/40 flex items-center gap-1.5 animate-pulse">
+                  <span className="px-3 py-1 bg-emerald-500/20 text-[#1DB954] text-xs font-black rounded-full border border-emerald-500/40 flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-[#1DB954]"></span>
-                    রিয়েল-টাইম একাউন্ট সিঙ্ক
+                    রিয়েল-টাইম রোল ও একাউন্ট
                   </span>
                 </div>
                 <p className="text-xs text-slate-300">
-                  ইনস্টিটিউটের নিবন্ধিত শিক্ষার্থী, ট্রেইনার ও এডমিন ব্যবহারকারীদের প্রোফাইল তথ্য এবং সিকিউরিটি ম্যানেজমেন্ট।
+                  ইনস্টিটিউটের নিবন্ধিত গ্রাহক, স্পেশালিস্ট, মেন্টর এবং এডমিন ব্যবহারকারীদের প্রোফাইল ও আবেদনপত্র যাচাই।
                 </p>
               </div>
 
@@ -2550,6 +2552,117 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ setActiveTab }) => {
                 <span className="text-xs text-slate-300 font-bold bg-slate-800 px-3.5 py-2 rounded-xl border border-slate-700">
                   মোট ইউজার: <strong className="text-white font-mono">{users.length}</strong> জন
                 </span>
+              </div>
+            </div>
+
+            {/* SPECIALIST APPLICATIONS REVIEW HUB */}
+            <div className="bg-slate-900/90 border-2 border-emerald-500/50 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-800 pb-3">
+                <div>
+                  <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
+                    <ShieldCheck className="w-5 h-5 text-[#1DB954]" />
+                    <span>স্পেশালিস্ট ও মেন্টরশিপ নতুন আবেদনপত্র</span>
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                      {users.filter(u => u.mentorStatus === 'pending' || u.specialistStatus === 'pending' || u.mentorApplication?.status === 'pending').length} টি অপেক্ষমান
+                    </span>
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    আবেদনকারীদের স্কিল, অভিজ্ঞতা ও পোর্টফোলিও বিস্তারিত পর্যালোচনা করে অনুমোদন বা বাতিল করুন।
+                  </p>
+                </div>
+              </div>
+
+              {/* Applicant Cards Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {users.filter(u => u.mentorStatus === 'pending' || u.specialistStatus === 'pending' || u.mentorApplication || u.role === 'instructor' || u.isSpecialist).length === 0 ? (
+                  <div className="col-span-full py-8 text-center bg-slate-800/40 rounded-2xl border border-dashed border-slate-700 text-slate-400 text-xs">
+                    বর্তমানে কোনো নতুন অপেক্ষমান আবেদন নেই।
+                  </div>
+                ) : (
+                  users.filter(u => u.mentorStatus === 'pending' || u.specialistStatus === 'pending' || u.mentorApplication || u.role === 'instructor' || u.isSpecialist).map(u => {
+                    const isPending = u.mentorStatus === 'pending' || u.specialistStatus === 'pending' || u.mentorApplication?.status === 'pending';
+                    const isApproved = u.role === 'instructor' || u.mentorStatus === 'approved' || u.specialistStatus === 'approved';
+
+                    return (
+                      <div key={u.id} className={`p-4 rounded-2xl border transition-all space-y-3 ${
+                        isPending
+                          ? 'bg-amber-950/20 border-amber-500/50 text-slate-200'
+                          : isApproved
+                          ? 'bg-emerald-950/20 border-emerald-500/40 text-slate-200'
+                          : 'bg-slate-800/60 border-slate-700 text-slate-300'
+                      }`}>
+                        <div className="flex justify-between items-start gap-2">
+                          <div className="flex items-center gap-3">
+                            <img
+                              src={u.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'}
+                              alt={u.name}
+                              className="w-10 h-10 rounded-full object-cover border-2 border-[#1DB954]"
+                            />
+                            <div>
+                              <h4 className="font-extrabold text-sm text-white">{u.name}</h4>
+                              <p className="text-xs text-slate-400 font-mono">{u.email} • {u.mobile}</p>
+                            </div>
+                          </div>
+                          <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
+                            isPending ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse' :
+                            isApproved ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' :
+                            'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                          }`}>
+                            {isPending ? 'অপেক্ষমান (Pending)' : isApproved ? 'অনুমোদিত (Specialist)' : 'বাতিল (Rejected)'}
+                          </span>
+                        </div>
+
+                        {u.mentorApplication && (
+                          <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-800 text-xs space-y-1">
+                            <p className="font-bold text-emerald-400">
+                              বিশেষজ্ঞতা: <span className="text-white">{u.mentorApplication.expertise?.join(', ') || 'Web Development, Design'}</span>
+                            </p>
+                            <p className="text-slate-300">
+                              অভিজ্ঞতা: <span className="font-bold text-white">{u.mentorApplication.experienceYears || '3'} বছর</span>
+                            </p>
+                            {u.mentorApplication.portfolioUrl && (
+                              <p className="text-slate-400 truncate">
+                                পোর্টফোলিও: <a href={u.mentorApplication.portfolioUrl} target="_blank" rel="noreferrer" className="text-[#1DB954] underline">{u.mentorApplication.portfolioUrl}</a>
+                              </p>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-800/60">
+                          {isPending && (
+                            <>
+                              <button
+                                onClick={() => {
+                                  approveMentorApplication(u.id);
+                                  alert(`${u.name}-কে সফলভাবে স্পেশালিস্ট ও মেন্টর হিসেবে গ্রহণ ও অনুমোদন দেওয়া হয়েছে!`);
+                                }}
+                                className="px-3 py-1.5 rounded-xl bg-[#1DB954] hover:bg-emerald-500 text-white font-bold text-xs shadow cursor-pointer transition flex items-center gap-1"
+                              >
+                                <CheckCircle className="w-3.5 h-3.5" />
+                                <span>গ্রহণ ও অনুমোদন</span>
+                              </button>
+                              <button
+                                onClick={() => {
+                                  rejectMentorApplication(u.id, "তথ্য অসম্পূর্ণ থাকার কারণে বাতিল করা হলো।");
+                                  alert(`${u.name}-এর আবেদন বাতিল করা হয়েছে।`);
+                                }}
+                                className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow cursor-pointer transition flex items-center gap-1"
+                              >
+                                <XCircle className="w-3.5 h-3.5" />
+                                <span>বাতিল করুন</span>
+                              </button>
+                            </>
+                          )}
+                          {isApproved && (
+                            <span className="text-[11px] text-emerald-400 font-bold flex items-center gap-1">
+                              <CheckCircle className="w-3.5 h-3.5" /> একটিভ স্পেশালিস্ট প্রোফাইল
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
               </div>
             </div>
 

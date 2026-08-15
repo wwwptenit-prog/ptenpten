@@ -823,10 +823,9 @@ export const GigDetailPage: React.FC<GigDetailPageProps> = ({
                   <button
                     type="button"
                     onClick={onBack}
-                    className="px-3 py-1.5 rounded-xl bg-[#1DB954]/10 hover:bg-[#1DB954] text-[#1DB954] hover:text-slate-950 text-xs font-black transition cursor-pointer flex items-center gap-1 shrink-0"
+                    className="text-[#1DB954] hover:text-emerald-400 text-xs font-bold hover:underline transition cursor-pointer flex items-center gap-1 shrink-0"
                   >
-                    <span>সবগুলো দেখুন (See All)</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <span>সবগুলো দেখুন →</span>
                   </button>
                 </div>
 

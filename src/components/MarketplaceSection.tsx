@@ -483,10 +483,6 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
   useEffect(() => {
     if (initialCategory === 'selling' || initialCategory === 'seller') {
       setViewMode('selling');
-    } else if (initialCategory === 'buying' || initialCategory === 'buyer') {
-      setViewMode('buying');
-    } else if (currentUser?.role === 'instructor') {
-      setViewMode('selling');
     } else {
       setViewMode('buying');
     }
@@ -1709,7 +1705,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
               </span>
             </button>
 
-            {/* Back to PTEN IT Main Website Button */}
+            {/* Back to PTEN IT Main Website Home Button */}
             <button
               type="button"
               onClick={() => {
@@ -1717,11 +1713,10 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                   setActiveTab('home');
                 }
               }}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-[#1DB954] text-white hover:text-slate-950 border border-slate-700/80 text-xs sm:text-sm font-black transition cursor-pointer shadow-md font-bengali ml-1 group"
-              title="PTEN IT মূল ওয়েবসাইটে ফিরে যান"
+              className="flex items-center justify-center p-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-[#1DB954] text-white hover:text-slate-950 border border-slate-700/80 transition cursor-pointer shadow-md ml-1 group"
+              title="হোম পেজে যান"
             >
-              <ArrowLeft className="w-4 h-4 text-[#1DB954] group-hover:text-slate-950 group-hover:-translate-x-0.5 transition-transform" />
-              <span>← ফিরে যান</span>
+              <Home className="w-4 h-4 text-[#1DB954] group-hover:text-slate-950 transition-transform" />
             </button>
           </div>
 
@@ -1878,25 +1873,25 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
               </>
             )}
 
-            {/* Switch to Selling / Buying */}
-            <button
-              onClick={() => {
-                if (viewMode === 'buying') {
-                  setViewMode('selling');
-                  setSelectedGig(null);
-                  if (!currentUser) demoLogin('instructor');
-                } else {
-                  setViewMode('buying');
-                  setSelectedGig(null);
-                  setActiveSubTab('gigs');
-                  if (!currentUser) demoLogin('customer');
-                }
-              }}
-              className="px-3.5 py-1.5 rounded-md text-xs font-black text-slate-900 dark:text-white bg-emerald-500/10 hover:bg-[#1DB954] hover:text-slate-950 dark:hover:text-slate-950 border border-[#1DB954]/40 transition cursor-pointer flex items-center gap-1.5 shadow-sm"
-            >
-              <Zap className="w-3.5 h-3.5 text-[#1DB954]" />
-              <span>{viewMode === 'buying' ? 'সেলার মোডে যান' : 'বায়ার মোডে যান'}</span>
-            </button>
+            {/* Switch to Specialist Mode / Buying Mode (Shown only if user has a Specialist account or is in selling mode) */}
+            {((currentUser && (currentUser.role === 'instructor' || currentUser.role === 'admin' || (currentUser as any).isSpecialist)) || viewMode === 'selling') && (
+              <button
+                onClick={() => {
+                  if (viewMode === 'buying') {
+                    setViewMode('selling');
+                    setSelectedGig(null);
+                  } else {
+                    setViewMode('buying');
+                    setSelectedGig(null);
+                    setActiveSubTab('gigs');
+                  }
+                }}
+                className="px-3.5 py-1.5 rounded-md text-xs font-black text-slate-900 dark:text-white bg-emerald-500/10 hover:bg-[#1DB954] hover:text-slate-950 dark:hover:text-slate-950 border border-[#1DB954]/40 transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+              >
+                <Zap className="w-3.5 h-3.5 text-[#1DB954]" />
+                <span>{viewMode === 'buying' ? 'স্পেশালিস্ট মোড' : 'বায়ার মোডে যান'}</span>
+              </button>
+            )}
 
             {/* User Avatar & Profile Dropdown Popup */}
             {currentUser ? (
@@ -1926,143 +1921,116 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                       className="fixed inset-0 z-40" 
                       onClick={() => setIsProfileDropdownOpen(false)}
                     />
-                    <div className="absolute right-0 top-11 z-50 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl py-2 font-bengali animate-in fade-in slide-in-from-top-2 duration-150">
-                      {/* Marketplace User Header */}
-                      <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2.5">
+                    <div className="absolute right-0 top-11 z-50 w-72 bg-[#0F172A] border border-[#1DB954]/50 rounded-2xl shadow-2xl p-3.5 text-slate-100 font-bengali space-y-2.5 divide-y divide-slate-800 animate-in fade-in slide-in-from-top-2 duration-150">
+                      {/* Profile Header Box */}
+                      <div className="p-3 bg-slate-900/90 rounded-xl border border-slate-800 flex items-center gap-3">
                         <img
                           src={currentUser.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"}
                           alt={currentUser.name}
-                          className="w-8 h-8 rounded-full object-cover border border-[#1DB954]"
+                          className="w-11 h-11 rounded-full object-cover border-2 border-[#1DB954] shrink-0"
                         />
-                        <div className="min-w-0">
-                          <p className="text-xs font-black text-slate-900 dark:text-white truncate">{currentUser.name}</p>
-                          <p className="text-[10px] text-[#1DB954] font-bold truncate">🛒 মার্কেটপ্লেস: {currentUser.role === 'instructor' ? 'সেলার' : 'বায়ার'}</p>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-extrabold text-white text-xs truncate">{currentUser.name}</p>
+                          <p className="text-[10px] text-slate-400 truncate font-mono">{currentUser.mobile || currentUser.email || 'PTENit Verified User'}</p>
+                          <div className="flex items-center gap-1.5 mt-1">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-[#1DB954]/20 text-[#1DB954] border border-[#1DB954]/40">
+                              {currentUser.role === 'admin' ? '🛡️ এডমিন একাউন্ট' : currentUser.role === 'instructor' ? '🛠️ স্পেশালিস্ট একাউন্ট' : '💼 গ্রাহক একাউন্ট'}
+                            </span>
+                          </div>
                         </div>
                       </div>
 
-                      {/* Connected PTENit Account Link Card */}
-                      <div className="mx-2 my-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 space-y-1">
-                        <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                          <span>🎓 PTENit একাউন্ট</span>
-                          <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-black">
-                            {ptenitUser?.role === 'instructor' ? 'ট্রেইনার' : ptenitUser?.role === 'admin' ? 'এডমিন' : 'স্টুডেন্ট'}
+                      {/* Primary Navigation Options */}
+                      <div className="pt-2 space-y-1">
+                        <button
+                          onClick={() => {
+                            setIsProfileDropdownOpen(false);
+                            if (setActiveTab) {
+                              const targetTab = currentUser.role === 'admin' ? 'admin' : currentUser.role === 'instructor' ? 'teacher-dashboard' : 'customer-dashboard';
+                              setActiveTab(targetTab);
+                            }
+                          }}
+                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <LayoutDashboard className="w-4 h-4 text-[#1DB954]" />
+                            <span>{currentUser.role === 'admin' ? 'এডমিন প্যানেল' : currentUser.role === 'instructor' ? 'স্পেশালিস্ট ড্যাশবোর্ড' : 'গ্রাহক ড্যাশবোর্ড'}</span>
                           </span>
-                        </div>
-                        <p className="text-xs font-black text-slate-900 dark:text-white truncate">
-                          {ptenitUser?.name || 'সাব্বির রহমান (স্টুডেন্ট)'}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsProfileDropdownOpen(false);
-                            if (setActiveTab) setActiveTab('courses');
-                          }}
-                          className="mt-1 w-full py-1 px-2 text-[10px] font-bold text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded-lg transition text-center flex items-center justify-center gap-1 cursor-pointer"
-                        >
-                          <span>PTENit একাডেমিতে যান ➔</span>
-                        </button>
-                      </div>
-
-                      <div className="py-1">
-                        {/* 1. বায়ার মোড (Buyer Mode) */}
-                        <button
-                          onClick={() => {
-                            setIsProfileDropdownOpen(false);
-                            setViewMode('buying');
-                            setSelectedGig(null);
-                            setActiveSubTab('gigs');
-                          }}
-                          className={`w-full px-4 py-2 text-left text-xs font-bold flex items-center justify-between transition cursor-pointer ${
-                            viewMode === 'buying' 
-                              ? 'bg-emerald-500/10 text-[#1DB954]' 
-                              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#1DB954]'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <ShoppingBag className="w-4 h-4 text-[#1DB954]" />
-                            <span>🛒 বায়ার মোড (Buyer)</span>
-                          </div>
-                          {viewMode === 'buying' && <span className="w-2 h-2 rounded-full bg-[#1DB954]"></span>}
+                          <span className="text-[10px] text-emerald-400 font-extrabold">ড্যাশবোর্ড</span>
                         </button>
 
-                        {/* 2. সেলার মোড (Seller Mode) */}
-                        <button
-                          onClick={() => {
-                            setIsProfileDropdownOpen(false);
-                            setViewMode('selling');
-                            setSelectedGig(null);
-                            if (!currentUser) demoLogin('instructor');
-                          }}
-                          className={`w-full px-4 py-2 text-left text-xs font-bold flex items-center justify-between transition cursor-pointer ${
-                            viewMode === 'selling' 
-                              ? 'bg-emerald-500/10 text-[#1DB954]' 
-                              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#1DB954]'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <Zap className="w-4 h-4 text-[#1DB954]" />
-                            <span>💼 সেলার মোড (Seller)</span>
-                          </div>
-                          {viewMode === 'selling' && <span className="w-2 h-2 rounded-full bg-[#1DB954]"></span>}
-                        </button>
+                        {/* Marketplace View Mode Switcher if Specialist */}
+                        {currentUser && (currentUser.role === 'instructor' || currentUser.role === 'admin' || (currentUser as any).isSpecialist) && (
+                          <button
+                            onClick={() => {
+                              setIsProfileDropdownOpen(false);
+                              setViewMode(viewMode === 'buying' ? 'selling' : 'buying');
+                              setSelectedGig(null);
+                            }}
+                            className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-[#1DB954]/20 border border-[#1DB954]/30 text-xs font-bold text-emerald-300 transition cursor-pointer"
+                          >
+                            <span className="flex items-center gap-2.5">
+                              <Zap className="w-4 h-4 text-[#1DB954]" />
+                              <span>{viewMode === 'buying' ? '🛠️ স্পেশালিস্ট মোডে সুইচ করুন' : '💼 বায়ার মোডে সুইচ করুন'}</span>
+                            </span>
+                          </button>
+                        )}
 
-                        {/* 3. আমার অর্ডারসমূহ */}
                         <button
                           onClick={() => {
                             setIsProfileDropdownOpen(false);
                             setViewMode('buying');
                             setActiveSubTab('my-orders');
                             setSelectedGig(null);
-                            setTimeout(() => {
-                              const el = document.getElementById('my-orders-section');
-                              if (el) {
-                                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                              }
-                            }, 50);
                           }}
-                          className="w-full px-4 py-2 text-left text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#1DB954] flex items-center gap-2.5 transition cursor-pointer border-t border-slate-100 dark:border-slate-800 mt-1 pt-2"
+                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer"
                         >
-                          <ShoppingBag className="w-4 h-4 text-[#1DB954]" />
-                          <span>আমার অর্ডারসমূহ</span>
+                          <span className="flex items-center gap-2.5">
+                            <ShoppingBag className="w-4 h-4 text-[#1DB954]" />
+                            <span>আমার প্রজেক্ট ও অর্ডারসমূহ</span>
+                          </span>
                         </button>
 
-                        {/* 4. বায়ার পোর্টাল / ড্যাশবোর্ড */}
                         <button
                           onClick={() => {
                             setIsProfileDropdownOpen(false);
-                            if (setActiveTab) setActiveTab('customer-dashboard');
+                            if (setActiveTab) setActiveTab('courses');
                           }}
-                          className="w-full px-4 py-2 text-left text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#1DB954] flex items-center gap-2.5 transition cursor-pointer"
+                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer"
                         >
-                          <LayoutDashboard className="w-4 h-4 text-[#1DB954]" />
-                          <span>বায়ার ড্যাশবোর্ড (Portal)</span>
+                          <span className="flex items-center gap-2.5">
+                            <BookOpen className="w-4 h-4 text-[#1DB954]" />
+                            <span>আমার লার্নিং ও কোর্সসমূহ</span>
+                          </span>
                         </button>
+                      </div>
 
-                        {/* 4. সেটিং */}
+                      {/* Settings & Controls */}
+                      <div className="pt-2 space-y-1">
                         <button
                           onClick={() => {
                             setIsProfileDropdownOpen(false);
                             setIsEditProfileModalOpen(true);
                           }}
-                          className="w-full px-4 py-2 text-left text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#1DB954] flex items-center gap-2.5 transition cursor-pointer"
+                          className="w-full flex items-center gap-2.5 px-3 py-2 text-xs rounded-xl hover:bg-slate-800 text-slate-300 hover:text-white font-bold cursor-pointer transition"
                         >
-                          <Settings className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                          <span>সেটিং</span>
+                          <Settings className="w-4 h-4 text-slate-400" />
+                          <span>অ্যাকাউন্ট সেটিংস</span>
                         </button>
                       </div>
 
-                      {/* 3. লগ আউট */}
-                      <div className="pt-1 border-t border-slate-100 dark:border-slate-800">
+                      {/* Logout Action */}
+                      <div className="pt-2">
                         <button
                           onClick={() => {
                             setIsProfileDropdownOpen(false);
                             setActiveSubTab('gigs');
                             logout();
                           }}
-                          className="w-full px-4 py-2 text-left text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2.5 transition cursor-pointer"
+                          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-600 text-rose-300 hover:text-white font-black text-xs border border-rose-500/40 cursor-pointer transition-all shadow-md"
                         >
-                          <LogOut className="w-4 h-4 text-red-500" />
-                          <span>লগ আউট</span>
+                          <LogOut className="w-4 h-4" />
+                          <span>লগআউট করুন (Logout)</span>
                         </button>
                       </div>
                     </div>
@@ -6655,17 +6623,19 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                           </span>
                         </button>
 
-                        {/* Switch to Seller Mode Shortcut */}
-                        <button
-                          onClick={() => setViewMode('selling')}
-                          className="w-full p-3 rounded-2xl text-left text-xs font-black text-amber-500 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 flex items-center justify-between transition cursor-pointer mt-4"
-                        >
-                          <div className="flex items-center gap-2">
-                            <Zap className="w-4 h-4" />
-                            <span>সেলার মোডে সুইচ করুন</span>
-                          </div>
-                          <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
+                        {/* Switch to Specialist Mode Shortcut (Shown only if user has a Specialist account) */}
+                        {currentUser && (currentUser.role === 'instructor' || currentUser.role === 'admin' || (currentUser as any).isSpecialist) && (
+                          <button
+                            onClick={() => setViewMode('selling')}
+                            className="w-full p-3 rounded-2xl text-left text-xs font-black text-amber-500 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 flex items-center justify-between transition cursor-pointer mt-4"
+                          >
+                            <div className="flex items-center gap-2">
+                              <Zap className="w-4 h-4" />
+                              <span>স্পেশালিস্ট মোডে সুইচ করুন</span>
+                            </div>
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>

@@ -120,53 +120,29 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
     const allPublishedServices = services.filter(s => s.published);
 
     return (
-      <div className="w-full min-h-screen bg-slate-950 font-bengali text-slate-100 py-6 px-4 sm:px-8 md:px-12 lg:px-16 animate-fadeIn">
+      <div className="w-full min-h-screen bg-white dark:bg-slate-900 font-bengali text-slate-900 dark:text-slate-100 py-8 px-4 sm:px-8 md:px-12 lg:px-16 animate-fadeIn">
         <div className="max-w-[1920px] mx-auto space-y-8">
           
-          {/* Top Header Bar: Back Button & Service Name */}
-          <div className="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3 sm:gap-4">
-              <button
-                onClick={() => setActiveTab && setActiveTab('home')}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-[#1DB954] text-white hover:text-slate-950 border border-slate-700 text-xs sm:text-sm font-black transition cursor-pointer shadow group shrink-0"
-              >
-                <ArrowLeft className="w-4 h-4 text-[#1DB954] group-hover:text-slate-950 group-hover:-translate-x-1 transition-transform" />
-                <span>← ফিরে যান</span>
-              </button>
-              
-              <div className="h-7 w-px bg-slate-800 hidden sm:block" />
-
-              <div>
-                <span className="text-[10px] sm:text-xs font-bold text-[#1DB954] uppercase tracking-wider flex items-center gap-1.5">
-                  <BadgeCheck className="w-3.5 h-3.5" />
-                  PTENit Official Agency
-                </span>
-                <h1 className="text-base sm:text-xl md:text-2xl font-black text-white">
-                  {t('আমাদের অফিশিয়াল এজেন্সি প্যাকেজসমূহ', 'Our Official Agency Packages')}
-                </h1>
-              </div>
+          {/* Top Header Bar */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-6">
+            <div className="space-y-1">
+              <span className="text-[10px] sm:text-xs font-bold text-[#1DB954] uppercase tracking-wider flex items-center gap-1.5">
+                <BadgeCheck className="w-4 h-4" />
+                PTENit Official Agency
+              </span>
+              <h1 className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                {t('আমাদের অফিশিয়াল এজেন্সি প্যাকেজসমূহ', 'Our Official Agency Packages')}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                সরাসরি আমাদের এক্সপার্ট টিম থেকে প্রফেশনাল ওয়েব, মোবাইল অ্যাপ, এআই সফটওয়্যার ও সার্ভিস গ্রহণ করুন।
+              </p>
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="px-3 py-1 bg-emerald-500/10 text-[#1DB954] border border-[#1DB954]/30 rounded-full text-xs font-bold">
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="px-3.5 py-1.5 bg-[#1DB954]/10 text-[#1DB954] border border-[#1DB954]/20 rounded-full text-xs font-bold">
                 {allPublishedServices.length} টি প্রস্তুত সার্ভিস
               </span>
             </div>
-          </div>
-
-          {/* Subtitle Banner */}
-          <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-800 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-3 relative overflow-hidden shadow-2xl">
-            <div className="absolute top-0 right-0 w-96 h-96 bg-[#1DB954]/5 rounded-full blur-3xl pointer-events-none" />
-            <span className="inline-flex items-center gap-1.5 text-[#1DB954] font-bold text-xs uppercase tracking-widest bg-[#1DB954]/10 px-3 py-1 rounded-full border border-[#1DB954]/20">
-              <ShieldCheck className="w-4 h-4" />
-              ১০০% গ্যারান্টিযুক্ত আইটি সলিউশন
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-black text-white leading-tight">
-              PTENit অফিশিয়াল এজেন্সি সার্ভিস প্যাকেজ
-            </h2>
-            <p className="text-slate-300 text-xs sm:text-sm max-w-3xl leading-relaxed">
-              সরাসরি আমাদের এক্সপার্ট ডেভেলপার ও ডিজাইনার টিম থেকে প্রফেশনাল ওয়েব, মোবাইল অ্যাপ, এআই সফটওয়্যার, সাইবার সিকিউরিটি ও ডিজিটাল মার্কেটিং সার্ভিস গ্রহণ করুন।
-            </p>
           </div>
 
           {/* Full Grid of Agency Services */}
@@ -176,17 +152,17 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
               return (
                 <div
                   key={service.id}
-                  className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-lg hover:shadow-2xl hover:border-[#1DB954] transition-all duration-300 flex flex-col justify-between group"
+                  className="bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-xl hover:border-[#1DB954] transition-all duration-300 flex flex-col justify-between group"
                 >
                   <div>
                     {/* Image Thumbnail */}
-                    <div className="relative h-48 overflow-hidden bg-slate-950">
+                    <div className="relative h-48 overflow-hidden bg-slate-200 dark:bg-slate-950">
                       <img
                         src={service.thumbnail || "https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fit=crop&w=800&q=80"}
                         alt={service.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
-                      <div className="absolute top-3 left-3 px-2.5 py-1 bg-slate-950/80 backdrop-blur-md rounded-full text-[10px] font-bold text-white border border-slate-700/50">
+                      <div className="absolute top-3 left-3 px-2.5 py-1 bg-slate-900/80 backdrop-blur-md rounded-full text-[10px] font-bold text-white border border-slate-700/50">
                         {service.category}
                       </div>
                       <div className="absolute top-3 right-3 px-2.5 py-1 bg-[#1DB954] text-slate-950 font-black text-[10px] rounded-full flex items-center gap-1 shadow">
@@ -200,14 +176,14 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                         <div className="w-7 h-7 rounded-lg bg-[#1DB954]/10 text-[#1DB954] flex items-center justify-center">
                           <IconComponent className="w-4 h-4" />
                         </div>
-                        <span className="text-xs font-bold text-slate-300">PTENit IT Agency</span>
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-300">PTENit IT Agency</span>
                       </div>
 
-                      <h3 className="text-base font-bold text-white line-clamp-2 leading-snug group-hover:text-[#1DB954] transition-colors">
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white line-clamp-2 leading-snug group-hover:text-[#1DB954] transition-colors">
                         {service.title}
                       </h3>
 
-                      <p className="text-xs text-slate-400 line-clamp-3 leading-relaxed">
+                      <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed">
                         {service.shortDescription}
                       </p>
 
@@ -215,7 +191,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                       {service.features && service.features.length > 0 && (
                         <div className="pt-2 flex flex-wrap gap-1.5">
                           {service.features.slice(0, 3).map((feat, idx) => (
-                            <span key={idx} className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-md border border-slate-700/60 flex items-center gap-1">
+                            <span key={idx} className="text-[10px] bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700/60 flex items-center gap-1">
                               <CheckCircle className="w-3 h-3 text-[#1DB954]" />
                               {feat}
                             </span>
@@ -225,7 +201,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-4 pt-3 border-t border-slate-800/80 flex items-center justify-between bg-slate-900/50">
+                  <div className="p-4 pt-3 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between bg-white dark:bg-slate-900/50">
                     <div className="flex items-center gap-1 font-bold text-amber-500 text-xs">
                       <Star className="w-3.5 h-3.5 fill-amber-500" />
                       <span>{service.rating || '5.0'} ({service.reviewsCount || '40'})</span>
@@ -237,9 +213,9 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                       </span>
                       <button
                         onClick={() => handleOpenServiceDetail(service)}
-                        className="px-3.5 py-2 rounded-xl text-xs font-black text-slate-950 bg-[#1DB954] hover:bg-emerald-600 transition cursor-pointer shadow-md"
+                        className="px-3.5 py-2 rounded-xl text-xs font-black text-white bg-[#1DB954] hover:bg-emerald-600 transition cursor-pointer shadow-md font-bengali"
                       >
-                        বিস্তারিত ও অর্ডার
+                        বিস্তারিত
                       </button>
                     </div>
                   </div>
@@ -334,22 +310,9 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
     <section className="py-8 sm:py-12 bg-slate-50 dark:bg-slate-900/80">
       <div className="max-w-[1920px] mx-auto px-4 sm:px-8 md:px-12 lg:px-16 xl:px-20 space-y-10 sm:space-y-12">
 
-        {/* Back Button if standalone page */}
-        {isStandalonePage && setActiveTab && (
-          <div>
-            <button
-              onClick={() => setActiveTab('home')}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-slate-200 dark:bg-slate-800 hover:bg-[#1DB954] hover:text-slate-950 text-slate-800 dark:text-slate-200 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer shadow-sm font-bengali"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>← ব্যাক টু হোম পেজ (Back to Home)</span>
-            </button>
-          </div>
-        )}
-
         {/* SECTION 1: Most popular Gigs in AI Development */}
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[#1DB954] font-black text-xs uppercase tracking-widest bg-[#1DB954]/10 px-3 py-1 rounded-full border border-[#1DB954]/20">
@@ -371,10 +334,9 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
             {setActiveTab && (
               <button
                 onClick={() => setActiveTab('marketplace', 'AI Services')}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 dark:bg-slate-800 hover:bg-[#1DB954] hover:text-slate-950 text-white font-bold text-xs sm:text-sm rounded-xl transition-all cursor-pointer group shadow shrink-0 font-bengali"
+                className="inline-flex items-center gap-1.5 text-[#1DB954] hover:text-emerald-400 font-bold text-xs sm:text-sm hover:underline transition-all cursor-pointer font-bengali shrink-0 group"
               >
-                <span>{t('সকল এআই গিগ দেখুন (See All)', 'See All AI Gigs')}</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                <span>{t('সবগুলো দেখুন →', 'See All →')}</span>
               </button>
             )}
           </div>
@@ -412,10 +374,9 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
             {setActiveTab && !isStandalonePage && (
               <button
                 onClick={() => setActiveTab('services')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1DB954] hover:bg-emerald-600 text-slate-950 font-black text-xs sm:text-sm rounded-xl transition-all cursor-pointer shadow border border-slate-700/50 font-bengali shrink-0"
+                className="inline-flex items-center gap-1.5 text-[#1DB954] hover:text-emerald-400 font-bold text-xs sm:text-sm hover:underline transition-all cursor-pointer font-bengali shrink-0 group"
               >
-                <span>{t('সকল এজেন্সি সার্ভিস দেখুন (See All)', 'See All Agency Services')}</span>
-                <ArrowRight className="w-4 h-4" />
+                <span>{t('সবগুলো দেখুন →', 'See All →')}</span>
               </button>
             )}
           </div>
@@ -476,9 +437,9 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                       </span>
                       <button
                         onClick={() => handleOpenServiceDetail(service)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-black text-slate-950 bg-[#1DB954] hover:bg-emerald-600 transition cursor-pointer shadow font-bengali"
+                        className="px-3.5 py-2 rounded-xl text-xs font-black text-white bg-[#1DB954] hover:bg-emerald-600 transition cursor-pointer shadow-md font-bengali"
                       >
-                        বিস্তারিত ও অর্ডার
+                        বিস্তারিত
                       </button>
                     </div>
                   </div>
@@ -487,22 +448,11 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
             })}
           </div>
 
-          {!isStandalonePage && services.filter(s => s.published).length > 4 && setActiveTab && (
-            <div className="flex justify-center pt-2">
-              <button
-                onClick={() => setActiveTab('services')}
-                className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#1DB954] hover:bg-emerald-600 text-slate-950 font-black text-xs sm:text-sm rounded-xl transition-all cursor-pointer shadow-md font-bengali"
-              >
-                <span>{t('সকল এজেন্সি প্যাকেজ দেখুন (See All)', 'See All Agency Packages')}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
         </div>
 
         {/* SECTION 3: Popular Freelance Gigs Row */}
         <div className="space-y-6 pt-6 border-t border-slate-200 dark:border-slate-800">
-          <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <span className="inline-flex items-center gap-1.5 text-[#1DB954] font-bold text-xs uppercase tracking-widest bg-[#1DB954]/10 px-3 py-1 rounded-full border border-[#1DB954]/20">
                 <Sparkles className="w-3.5 h-3.5" />
@@ -519,10 +469,9 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
             {setActiveTab && (
               <button
                 onClick={() => setActiveTab('marketplace', 'All')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1DB954] hover:bg-emerald-600 text-white font-black text-xs sm:text-sm rounded-xl shadow-lg shadow-[#1DB954]/20 hover:scale-105 transition-all cursor-pointer font-bengali shrink-0"
+                className="inline-flex items-center gap-1.5 text-[#1DB954] hover:text-emerald-400 font-bold text-xs sm:text-sm hover:underline transition-all cursor-pointer font-bengali shrink-0 group"
               >
-                <ShoppingBag className="w-4 h-4" />
-                <span>মার্কেটপ্লেস দেখুন →</span>
+                <span>{t('সবগুলো দেখুন →', 'See All →')}</span>
               </button>
             )}
           </div>

@@ -218,9 +218,13 @@ export const GigCard: React.FC<GigCardProps> = ({
 
         <button
           type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onClick();
+          }}
           className="px-3.5 py-2 sm:px-4 sm:py-2 rounded-xl bg-[#1DB954] hover:bg-emerald-600 text-white font-bold font-bengali text-xs sm:text-sm shadow-md shadow-[#1DB954]/20 transition-all cursor-pointer flex items-center gap-1"
         >
-          <span>বিস্তারিত দেখুন..</span>
+          <span>বিস্তারিত</span>
         </button>
       </div>
     </div>

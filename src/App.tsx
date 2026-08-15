@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { DataProvider, useData } from './context/DataContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -45,6 +45,10 @@ const MainAppContent: React.FC = () => {
   const [activeCertificateCode, setActiveCertificateCode] = useState<string | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [activeTab]);
+
   // Quick enroll trigger
   const handleQuickEnroll = (course: Course) => {
     setSelectedCourseId(course.id);
@@ -60,13 +64,13 @@ const MainAppContent: React.FC = () => {
     return (
       <CourseLearningPage
         courseId={learningCourseId}
-        onBack={() => setActiveTab('student-dashboard')}
+        onBack={() => setActiveTab('customer-dashboard')}
         onViewCertificate={(code) => setActiveCertificateCode(code)}
       />
     );
   }
 
-  const isDashboardView = ['admin', 'teacher-dashboard', 'student-dashboard', 'customer-dashboard', 'learning', 'dashboard', 'marketplace', 'services'].includes(activeTab);
+  const isDashboardView = ['admin', 'teacher-dashboard', 'student-dashboard', 'customer-dashboard', 'learning', 'dashboard', 'marketplace'].includes(activeTab);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-[#1DB954] selection:text-white max-w-full overflow-x-hidden">
@@ -116,9 +120,7 @@ const MainAppContent: React.FC = () => {
 
         {/* VIEW 3: SERVICES PAGE */}
         {activeTab === 'services' && (
-          <div className="py-4">
-            <ServicesSection setActiveTab={handleSetActiveTab} isStandalonePage={true} />
-          </div>
+          <ServicesSection setActiveTab={handleSetActiveTab} isStandalonePage={true} />
         )}
 
         {/* VIEW 3.5: MARKETPLACE PAGE */}
@@ -169,11 +171,11 @@ const MainAppContent: React.FC = () => {
         )}
 
         {activeTab === 'student-dashboard' && (
-          <StudentDashboard
-            onStartLearning={handleStartLearning}
-            onViewCourse={(cId) => setSelectedCourseId(cId)}
-            onVerifyCert={(code) => setActiveCertificateCode(code)}
+          <MarketplaceSection
             setActiveTab={handleSetActiveTab}
+            openAuthModal={() => setAuthModalOpen(true)}
+            initialCategory="buying"
+            onStartLearning={handleStartLearning}
           />
         )}
 
@@ -188,19 +190,12 @@ const MainAppContent: React.FC = () => {
                 initialCategory="selling"
                 onStartLearning={handleStartLearning}
               />
-            ) : currentUser?.role === 'customer' ? (
+            ) : (
               <MarketplaceSection
                 setActiveTab={handleSetActiveTab}
                 openAuthModal={() => setAuthModalOpen(true)}
                 initialCategory="buying"
                 onStartLearning={handleStartLearning}
-              />
-            ) : (
-              <StudentDashboard
-                onStartLearning={handleStartLearning}
-                onViewCourse={(cId) => setSelectedCourseId(cId)}
-                onVerifyCert={(code) => setActiveCertificateCode(code)}
-                setActiveTab={handleSetActiveTab}
               />
             )}
           </>
@@ -240,11 +235,7 @@ const MainAppContent: React.FC = () => {
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         onSuccess={() => {
-          if (currentUser?.role === 'admin') {
-            setActiveTab('admin');
-          } else {
-            setActiveTab('student-dashboard');
-          }
+          setActiveTab('home');
         }}
       />
 

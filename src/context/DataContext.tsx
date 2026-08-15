@@ -113,6 +113,7 @@ interface DataContextType {
   signup: (userData: Omit<User, 'id' | 'createdAt'>, pass: string) => boolean;
   logout: () => void;
   demoLogin: (role: 'student' | 'instructor' | 'customer' | 'admin') => void;
+  switchRole: (newRole: 'customer' | 'specialist' | 'instructor' | 'admin' | 'student') => void;
   updateProfile: (data: Partial<User>) => void;
   addUser: (userData: Omit<User, 'id' | 'createdAt'>) => void;
   
@@ -905,6 +906,22 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const studentBuyer = users.find(u => u.id === 'mkt-buyer-1') || initialUsers.find(u => u.id === 'mkt-buyer-1') || initialUsers[5];
       setMarketplaceUser(studentBuyer);
     }
+  };
+
+  const switchRole = (newRole: 'customer' | 'specialist' | 'instructor' | 'admin' | 'student') => {
+    const activeUser = currentUser || marketplaceUser;
+    if (!activeUser) return;
+
+    const targetRole = (newRole === 'specialist' ? 'instructor' : newRole) as any;
+    const updatedUser: User = {
+      ...activeUser,
+      role: targetRole,
+      activeRole: newRole as any
+    };
+
+    setPtenitUser(updatedUser);
+    setMarketplaceUser(updatedUser);
+    setUsers(prev => prev.map(u => u.id === updatedUser.id ? updatedUser : u));
   };
 
   // Course Management
@@ -2104,6 +2121,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signup,
         logout,
         demoLogin,
+        switchRole,
         updateProfile,
         addUser,
         deleteUser,

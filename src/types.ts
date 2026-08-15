@@ -1,4 +1,4 @@
-export type UserRole = 'student' | 'instructor' | 'customer' | 'admin';
+export type UserRole = 'student' | 'instructor' | 'specialist' | 'customer' | 'admin' | 'both';
 
 export interface User {
   id: string;
@@ -6,6 +6,8 @@ export interface User {
   email: string;
   mobile: string;
   role: UserRole;
+  roles?: ('customer' | 'specialist' | 'instructor' | 'admin' | 'student')[];
+  activeRole?: 'customer' | 'specialist' | 'instructor' | 'admin' | 'student';
   avatar?: string;
   bio?: string;
   title?: string;
@@ -13,6 +15,19 @@ export interface User {
   institution?: string;
   createdAt: string;
   blocked?: boolean;
+  isSpecialist?: boolean;
+  specialistStatus?: 'not_applied' | 'pending' | 'approved' | 'rejected';
+  specialistApplication?: {
+    expertise: string[];
+    experienceYears: string;
+    bio: string;
+    portfolioUrl?: string;
+    phone?: string;
+    nidOrIdNumber?: string;
+    appliedAt: string;
+    status: 'pending' | 'approved' | 'rejected';
+    rejectionReason?: string;
+  };
   isMentor?: boolean;
   mentorStatus?: 'not_applied' | 'pending' | 'approved' | 'rejected';
   mentorApplication?: {

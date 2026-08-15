@@ -51,22 +51,9 @@ export const CoursesSection: React.FC<CoursesSectionProps> = ({
   const coursesToDisplay = !isStandalonePage ? filteredCourses.slice(0, 4) : filteredCourses;
 
   return (
-    <section className="py-8 sm:py-12 bg-slate-50 dark:bg-slate-900/90">
+    <section className="py-8 sm:py-12 bg-white dark:bg-slate-900 min-h-screen font-bengali">
       <div className="max-w-[1920px] mx-auto px-4 sm:px-8 md:px-12 lg:px-16 xl:px-20">
         
-        {/* Back Button if standalone page */}
-        {isStandalonePage && setActiveTab && (
-          <div className="mb-6">
-            <button
-              onClick={() => setActiveTab('home')}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-slate-200 dark:bg-slate-800 hover:bg-[#1DB954] hover:text-white text-slate-800 dark:text-slate-200 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer shadow-sm font-bengali"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>← হোম পেজ</span>
-            </button>
-          </div>
-        )}
-
         {/* Title Header */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6 sm:mb-8 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div className="flex flex-col items-center sm:items-start text-center sm:text-left gap-1.5 max-w-2xl">
@@ -84,9 +71,9 @@ export const CoursesSection: React.FC<CoursesSectionProps> = ({
           {!isStandalonePage && setActiveTab && (
             <button
               onClick={() => setActiveTab('courses')}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#1DB954] hover:bg-emerald-600 text-white font-black text-xs sm:text-sm rounded-xl transition-all cursor-pointer shadow-md font-bengali shrink-0"
+              className="inline-flex items-center gap-1.5 text-[#1DB954] hover:text-emerald-400 font-bold text-xs sm:text-sm hover:underline transition-all cursor-pointer font-bengali shrink-0 group"
             >
-              <span>{t('সকল কোর্স দেখুন →', 'All Courses →')}</span>
+              <span>{t('সবগুলো দেখুন →', 'See All →')}</span>
             </button>
           )}
         </div>
@@ -178,19 +165,6 @@ export const CoursesSection: React.FC<CoursesSectionProps> = ({
                 />
               ))}
             </div>
-
-            {/* Bottom See All Button on Home view if more courses exist */}
-            {!isStandalonePage && filteredCourses.length > 4 && setActiveTab && (
-              <div className="flex justify-center pt-2">
-                <button
-                  onClick={() => setActiveTab('courses')}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#1DB954] hover:bg-emerald-600 text-slate-950 font-black text-xs sm:text-sm rounded-xl transition-all cursor-pointer shadow-md font-bengali"
-                >
-                  <span>{t('সকল কোর্স দেখুন (See All Courses)', 'See All Courses')}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            )}
           </div>
         ) : (
           <div className="text-center py-16 bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-8 space-y-4">

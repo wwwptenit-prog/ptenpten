@@ -27,7 +27,8 @@ import {
   Send,
   ArrowLeft,
   ArrowRight,
-  CheckCircle
+  CheckCircle,
+  RefreshCw
 } from 'lucide-react';
 import { useData } from '../context/DataContext';
 
@@ -55,6 +56,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     marketplaceUser,
     logout,
     demoLogin,
+    switchRole,
     courses,
     services,
     siteSettings,
@@ -609,7 +611,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                                   n.title.includes('মার্কেটপ্লেস') || n.title.includes('গিগ') || n.title.includes('অর্ডার') ? 'marketplace' :
                                   n.title.includes('টিচার') || n.title.includes('পে-আউট') ? 'teacher-dashboard' :
                                   n.title.includes('কাস্টমার') || n.title.includes('প্রজেক্ট') ? 'marketplace' :
-                                  n.title.includes('এডমিন') ? 'admin' : 'student-dashboard'
+                                  n.title.includes('এডমিন') ? 'admin' : 'customer-dashboard'
                                 );
                                 setActiveTab(targetTab);
                                 setNavNotifOpen(false);
@@ -643,7 +645,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </>
               )}
 
-              {/* 4. USER PROFILE AVATAR & BADGE BOX (CENTERPIECE) */}
+              {/* 4. USER PROFILE AVATAR & DROPDOWN */}
               {currentUser ? (
                 <div className="relative">
                   <button
@@ -653,30 +655,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setNavMsgOpen(false);
                       setUserDropdownOpen(!userDropdownOpen);
                     }}
-                    className="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full bg-slate-900 border-2 border-emerald-500/60 hover:border-[#1DB954] transition-all cursor-pointer shadow-md hover:shadow-emerald-500/20"
+                    className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-900/80 hover:bg-slate-900 border border-white/20 transition cursor-pointer shadow-sm"
+                    title="প্রোফাইল অ্যাকাউন্ট মেনু"
                   >
                     <img
                       src={currentUser.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'}
                       alt={currentUser.name}
-                      className="w-9 h-9 rounded-full object-cover border-2 border-[#1DB954] shadow-sm"
+                      className="w-7 h-7 rounded-full object-cover border border-[#1DB954]"
                     />
-                    
-                    <div className="text-left font-bengali">
-                      <span className="text-xs font-black text-white block max-w-[120px] truncate leading-tight">
-                        {currentUser.name}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400">
-                        {currentUser.role === 'admin' ? '🛡️ এডমিন' : currentUser.role === 'instructor' ? '⚡ স্পেশালিস্ট' : '💼 গ্রাহক'}
-                      </span>
-                    </div>
-
-                    <ChevronDown className="w-4 h-4 text-emerald-400" />
+                    <ChevronDown className={`w-3.5 h-3.5 text-slate-300 transition-transform ${userDropdownOpen ? 'rotate-180' : ''}`} />
                   </button>
 
-                  {/* USER PROFILE DROPDOWN MENU (ROLE-SPECIFIC BUYER & SELLER LINKS) */}
+                  {/* USER PROFILE DROPDOWN MENU */}
                   {userDropdownOpen && (
-                    <div className="absolute right-0 mt-3 w-80 bg-[#0F172A] border border-[#1DB954]/50 rounded-2xl shadow-2xl p-3.5 z-50 text-slate-100 font-bengali space-y-2.5 divide-y divide-slate-800">
-                      {/* Profile Header Box (PTENit Account) */}
+                    <div className="absolute right-0 mt-3 w-64 bg-[#0F172A] border border-[#1DB954]/50 rounded-2xl shadow-2xl p-3 z-50 text-slate-100 font-bengali space-y-2.5 divide-y divide-slate-800">
+                      {/* Profile Header Box */}
                       <div className="p-3 bg-slate-900/90 rounded-xl border border-slate-800 flex items-center gap-3">
                         <img
                           src={currentUser.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'}
@@ -685,41 +678,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                         />
                         <div className="min-w-0 flex-1">
                           <p className="font-extrabold text-white text-xs truncate">{currentUser.name}</p>
-                          <p className="text-[10px] text-slate-400 truncate font-mono">PTENit: {currentUser.role === 'admin' ? 'এডমিন' : currentUser.role === 'instructor' ? 'স্পেশালিস্ট' : 'গ্রাহক'}</p>
+                          <p className="text-[10px] text-slate-400 truncate font-mono">{currentUser.mobile || currentUser.email}</p>
                           <div className="flex items-center gap-1.5 mt-1">
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-[#1DB954]/20 text-[#1DB954] border border-[#1DB954]/40">
-                              🎓 PTENit একাডেমি
+                              {currentUser.role === 'admin' ? '🛡️ এডমিন একাউন্ট' : currentUser.role === 'instructor' ? '🛠️ স্পেশালিস্ট একাউন্ট' : '💼 গ্রাহক একাউন্ট'}
                             </span>
                           </div>
                         </div>
                       </div>
 
-                      {/* Separate Marketplace Linked Account Card */}
-                      <div className="mx-0.5 p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
-                        <div className="flex items-center justify-between text-[11px] font-bold text-slate-400">
-                          <span className="flex items-center gap-1 text-[#1DB954]">
-                            <ShoppingBag className="w-3.5 h-3.5" />
-                            মার্কেটপ্লেস একাউন্ট
-                          </span>
-                          <span className="text-[10px] text-emerald-400 font-extrabold">
-                            {marketplaceUser?.role === 'instructor' ? '🛠️ সেলার' : '💼 বায়ার'}
-                          </span>
-                        </div>
-                        <p className="text-xs font-black text-white truncate">
-                          {marketplaceUser?.name || 'সোহাগ কাজী (মার্কেটপ্লেস সেলার)'}
-                        </p>
-                        <button
-                          onClick={() => {
-                            setActiveTab('marketplace');
-                            setUserDropdownOpen(false);
-                          }}
-                          className="w-full mt-1.5 py-1.5 px-2 text-[10px] font-black text-[#1DB954] bg-[#1DB954]/10 hover:bg-[#1DB954]/20 border border-[#1DB954]/30 rounded-lg transition text-center flex items-center justify-center gap-1 cursor-pointer"
-                        >
-                          <span>মার্কেটপ্লেস কাজ ও অর্ডারে যান ➔</span>
-                        </button>
-                      </div>
-
-                      {/* Primary Navigation Options (PTENit Dashboard) */}
+                      {/* Primary Navigation Options */}
                       <div className="pt-2 space-y-1">
                         <button
                           onClick={() => {
@@ -732,7 +700,20 @@ export const Navbar: React.FC<NavbarProps> = ({
                             {getRoleIcon(currentUser.role)}
                             <span>{getDashboardTitle(currentUser.role)}</span>
                           </span>
-                          <span className="text-[10px] text-emerald-400 font-extrabold">PTENit</span>
+                          <span className="text-[10px] text-emerald-400 font-extrabold">ড্যাশবোর্ড</span>
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setActiveTab('marketplace');
+                            setUserDropdownOpen(false);
+                          }}
+                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <ShoppingBag className="w-4 h-4 text-emerald-400" />
+                            <span>মার্কেটপ্লেস ও প্রজেক্টস</span>
+                          </span>
                         </button>
 
                         <button
@@ -753,7 +734,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <div className="pt-2 space-y-1">
                         <button
                           onClick={() => {
-                            setActiveTab('marketplace');
+                            setActiveTab(getDashboardTab(currentUser.role));
                             setUserDropdownOpen(false);
                           }}
                           className="w-full flex items-center gap-2.5 px-3 py-2 text-xs rounded-xl hover:bg-slate-800 text-slate-300 hover:text-white font-bold cursor-pointer transition"
