@@ -2241,7 +2241,14 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
             allGigs={gigs}
             currentUser={currentUser}
             onBack={() => {
+              const returnTab = localStorage.getItem('ptenit_return_tab');
               setSelectedGig(null);
+              if (returnTab) {
+                localStorage.removeItem('ptenit_return_tab');
+                if (setActiveTab) {
+                  setActiveTab(returnTab);
+                }
+              }
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onSelectGig={(g) => {
