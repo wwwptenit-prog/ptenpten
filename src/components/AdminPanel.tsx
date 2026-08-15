@@ -145,6 +145,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ setActiveTab }) => {
 
   const [activeAdminTab, setActiveAdminTab] = useState<string>('dashboard');
   const [activeMainModule, setActiveMainModule] = useState<'dashboard' | 'academy' | 'marketplace' | 'settings'>('dashboard');
+  const [methodSubTab, setMethodSubTab] = useState<'all' | 'pixel' | 'payment' | 'tax'>('all');
 
   // Admin Menubar Extensibility & Filter State
   const [adminMenuCategory, setAdminMenuCategory] = useState<'all' | 'overview' | 'academy' | 'marketplace' | 'finance' | 'system'>('all');
@@ -1175,7 +1176,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ setActiveTab }) => {
                       isActive: activeMainModule === 'settings',
                       onClick: () => {
                         setActiveMainModule('settings');
-                        if (!['settings', 'gallery', 'pixel_setup', 'payment_methods', 'written_content', 'responsive_setup', 'tax_vat'].includes(activeAdminTab) && !activeAdminTab.startsWith('custom_')) {
+                        if (!['settings', 'sub_admins', 'gallery', 'methods_setup', 'pixel_setup', 'payment_methods', 'written_content', 'responsive_setup', 'tax_vat'].includes(activeAdminTab) && !activeAdminTab.startsWith('custom_')) {
                           setActiveAdminTab('settings');
                         }
                       }
