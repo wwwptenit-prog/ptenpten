@@ -257,6 +257,17 @@ export interface PaymentOrder {
   createdAt: string;
 }
 
+export interface SubAdminMember {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: 'Sub-Admin' | 'Support Specialist' | 'Order Manager' | 'Course Admin';
+  permissions: string[]; // e.g., ['orders', 'support', 'courses', 'students']
+  status: 'active' | 'suspended';
+  assignedAt: string;
+}
+
 export interface SiteSettings {
   heroHeading: string;
   heroSubtext: string;
@@ -284,6 +295,33 @@ export interface SiteSettings {
   enableMoneyBackGuarantee?: boolean;
   moneyBackGuaranteeDays?: number;
   moneyBackGuaranteeText?: string;
+  // Meta Pixel & Analytics Setup
+  metaPixelId?: string;
+  googleAnalyticsId?: string;
+  tiktokPixelId?: string;
+  googleTagManagerId?: string;
+  conversionApiToken?: string;
+  // Taxes & VAT Setup
+  platformTaxPercent?: number;
+  courseVatPercent?: number;
+  serviceTaxPercent?: number;
+  freelancerTaxDeductionPercent?: number;
+  taxRegistrationNumber?: string;
+  invoiceTaxNote?: string;
+  // Sub-Admins & Support Team Access
+  subAdminMembers?: SubAdminMember[];
+  // Written Content Configuration
+  announcementNoticeText?: string;
+  aboutUsText?: string;
+  termsAndConditionsText?: string;
+  privacyPolicyText?: string;
+  refundPolicyText?: string;
+  footerCopyrightText?: string;
+  // Responsive 100% Layout & Scaling Setup
+  enableFullWidth100Percent?: boolean;
+  containerMaxWidth?: string; // '100%', '1536px', '1280px'
+  customScalePercent?: number; // 100, 95, 90, 105
+  mobileResponsiveMode?: 'fluid_100' | 'adaptive' | 'compact';
 }
 
 export interface NotificationItem {
@@ -383,6 +421,7 @@ export interface MarketplaceGig {
   sellerName: string;
   sellerAvatar?: string;
   sellerTitle?: string;
+  sellerLevel?: string;
   sellerRating?: number;
   isAgencyStaff?: boolean; // internal PTENit office staff/instructor
   title: string;
@@ -410,7 +449,8 @@ export interface MarketplaceGig {
   salesCount: number;
   status: 'active' | 'paused';
   offerBadge?: 'cashback' | 'work_first' | string;
-  createdAt: string;
+  tags?: string[];
+  createdAt?: string;
 }
 
 export interface MarketplaceJob {
@@ -491,6 +531,14 @@ export interface MarketplaceOrder {
   likesCount?: number;
   isLikedByBuyer?: boolean;
   budgetRange?: string;
+  isOutsourcedToPublic?: boolean;
+  outsourcedFreelancerId?: string;
+  outsourcedFreelancerName?: string;
+  referralCommissionPercent?: number;
+  officeReferralCommission?: number;
+  freelancerNetPayout?: number;
+  outsourceOfferNote?: string;
+  outsourceStatus?: 'offered' | 'accepted' | 'in_progress' | 'delivered' | 'completed';
 }
 
 export interface DigitalProduct {

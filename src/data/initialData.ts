@@ -39,7 +39,50 @@ export const initialSiteSettings: SiteSettings = {
   bankBranch: "Uttara Branch, Dhaka",
   enableMoneyBackGuarantee: true,
   moneyBackGuaranteeDays: 10,
-  moneyBackGuaranteeText: "১০-দিনের মানি ব্যাক ও এস্ক্রো গ্যারান্টি"
+  moneyBackGuaranteeText: "১০-দিনের মানি ব্যাক ও এস্ক্রো গ্যারান্টি",
+  metaPixelId: "7891234567890",
+  googleAnalyticsId: "G-PTENIT8890",
+  tiktokPixelId: "C1234567890TIK",
+  googleTagManagerId: "GTM-PTENIT1",
+  conversionApiToken: "EAAG...CONVERSION_API_TOKEN",
+  platformTaxPercent: 5,
+  courseVatPercent: 15,
+  serviceTaxPercent: 10,
+  freelancerTaxDeductionPercent: 5,
+  taxRegistrationNumber: "BIN-1928374651029",
+  invoiceTaxNote: "সকল মূল্যের সাথে সরকারি ভ্যাট ও ট্যাক্স প্রযোজ্য।",
+  subAdminMembers: [
+    {
+      id: "sub-1",
+      name: "তানভীর আহমেদ (সাপোর্ট হেড)",
+      email: "tanvir.support@ptenit.com",
+      phone: "01711223344",
+      role: "Support Specialist",
+      permissions: ["support_chat", "client_tickets", "live_queries"],
+      status: "active",
+      assignedAt: "2026-01-10"
+    },
+    {
+      id: "sub-2",
+      name: "রাফসান জামি (অর্ডার এক্সিকিউটিভ)",
+      email: "rafsan.orders@ptenit.com",
+      phone: "01822334455",
+      role: "Order Manager",
+      permissions: ["orders_manage", "client_deliveries", "billing_verify"],
+      status: "active",
+      assignedAt: "2026-02-01"
+    }
+  ],
+  announcementNoticeText: "📢 ঈদ মেগা ধামাকা অফার! প্রিমিয়াম সার্ভিস ও ডিজিটাল প্রোডাক্ট কোর্সে বিশেষ ছাড় চলছে!",
+  aboutUsText: "PTEN IT Solutions হলো বাংলাদেশের শীর্ষস্থানীয় ডিজিটাল সার্ভিস ও আইটি স্কিল ডেভেলপমেন্ট প্ল্যাটফর্ম। আমরা ক্লায়েন্টদের বিশ্বমানের সফটওয়্যার, ওয়েব ডেভেলপমেন্ট, ডিজিটাল মার্কেটিং সার্ভিস এবং তরুণদের প্রফেশনাল স্কিল ট্রেনিং প্রদান করি।",
+  termsAndConditionsText: "১. আমাদের সকল ডিজিটাল সার্ভিস এবং কোর্স ব্যবহারের ক্ষেত্রে প্রফেশনাল পলিসি প্রযোজ্য। ২. পেমেন্ট সম্পন্ন করার পর অর্ডার স্ট্যাটাস ট্র্যাকিং প্যানেলে দেখা যাবে। ৩. অনৈতিক বা কপিরাইট লঙ্ঘনে সার্ভিস সাময়িক স্থগিত হতে পারে।",
+  privacyPolicyText: "আপনার ব্যক্তিগত তথ্য যেমন নাম, ইমেইল, ফোন নম্বর এবং পেমেন্ট ট্রানজ্যাকশন আইডি সম্পূর্ণ সুরক্ষিত রাখা হয়। আমরা কোনো তৃতীয় পক্ষের কাছে আপনার গোপনীয় তথ্য শেয়ার করি না।",
+  refundPolicyText: "১০ দিনের মানি ব্যাক গ্যারান্টি শর্ত সাপেক্ষে প্রযোজ্য। যদি সার্ভিস বা কোর্স আপনার প্রত্যাশা অনুযায়ী না হয়, তবে আমাদের সাপোর্ট টিমে যোগাযোগ করে রিফান্ড রিকোয়েস্ট দিতে পারবেন।",
+  footerCopyrightText: "© ২০২৬ PTEN IT Solutions. সর্বস্বত্ব সংরক্ষিত।",
+  enableFullWidth100Percent: true,
+  containerMaxWidth: "100%",
+  customScalePercent: 100,
+  mobileResponsiveMode: "fluid_100"
 };
 
 export const initialOffers: Offer[] = [

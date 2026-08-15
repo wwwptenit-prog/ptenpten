@@ -29,7 +29,7 @@ import { FloatingMessengerWindows } from './components/FloatingMessengerWindows'
 import { Course } from './types';
 
 const MainAppContent: React.FC = () => {
-  const { currentUser, courses } = useData();
+  const { currentUser, courses, siteSettings } = useData();
 
   const [activeTab, setActiveTab] = useState<string>('home');
   const [marketplaceCategory, setMarketplaceCategory] = useState<string>('All');
@@ -73,7 +73,10 @@ const MainAppContent: React.FC = () => {
   const isDashboardView = ['admin', 'teacher-dashboard', 'student-dashboard', 'customer-dashboard', 'learning', 'dashboard', 'marketplace'].includes(activeTab);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-[#1DB954] selection:text-white max-w-full overflow-x-hidden">
+    <div
+      style={siteSettings?.customScalePercent && siteSettings.customScalePercent !== 100 ? { zoom: `${siteSettings.customScalePercent}%` } : undefined}
+      className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-[#1DB954] selection:text-white max-w-full overflow-x-hidden"
+    >
       
       {/* Top Main Navbar (Only shown on public website pages) */}
       {!isDashboardView && (
