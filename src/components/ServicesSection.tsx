@@ -60,12 +60,17 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
   const [activeGigForOrder, setActiveGigForOrder] = useState<MarketplaceGig | null>(null);
   const [selectedPkgType, setSelectedPkgType] = useState<'basic' | 'standard' | 'premium'>('basic');
 
+  // Mobile expansion state for sections on home page
+  const [mobileAgencyExpanded, setMobileAgencyExpanded] = useState<boolean>(false);
+  const [mobileGigsExpanded, setMobileGigsExpanded] = useState<boolean>(false);
+
   // Top Trending General Gigs
   const featuredGigs = gigs.slice(0, 5);
 
   const navigateToGigDetail = (gig: MarketplaceGig) => {
     try {
       localStorage.setItem('ptenit_selected_gig_id', gig.id);
+      localStorage.setItem('ptenit_selected_gig_data', JSON.stringify(gig));
       localStorage.setItem('ptenit_return_tab', isStandalonePage ? 'services' : 'home');
     } catch (e) {}
     if (setActiveTab) {
@@ -74,64 +79,25 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Open Service Detail Page (or Modal) on PTENit
+  // Open Service Detail Page on PTENit with full Packages & Order options
   const handleOpenServiceDetail = (service: Service) => {
-    const matchedGig: MarketplaceGig = gigs.find(
-      g => g.id === service.id || g.title.toLowerCase() === service.title.toLowerCase()
-    ) || {
-      id: service.id,
-      sellerId: 'ptenit-agency',
-      sellerName: 'PTENit Official Agency',
-      sellerAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
-      sellerLevel: 'Top Rated Official Agency',
-      title: service.title,
-      category: service.category,
-      description: service.fullDescription || service.shortDescription,
-      thumbnail: service.thumbnail || 'https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fit=crop&w=800&q=80',
-      rating: service.rating || 5.0,
-      reviewsCount: service.reviewsCount || 48,
-      packages: service.packages || {
-        basic: { name: 'Basic Package', price: 10000, deliveryDays: 3, revisions: '3', features: service.features || ['কাস্টম ডিজাইন'] },
-        standard: { name: 'Standard Package', price: 20000, deliveryDays: 5, revisions: '5', features: service.features || ['কাস্টম ডিজাইন', 'এসইও'] },
-        premium: { name: 'Premium Package', price: 35000, deliveryDays: 7, revisions: 'Unlimited', features: service.features || ['কাস্টম ডিজাইন', 'এসইও', 'সাপোর্ট'] }
-      },
-      tags: ['Official', 'PTENit', service.category],
-      status: 'active' as const
-    };
-
+    const matchedGig = mapServiceToGig(service);
     navigateToGigDetail(matchedGig);
+  };
+
+  // Open Featured Gig Detail Page
+  const handleOpenFeaturedGig = (gig: MarketplaceGig) => {
+    navigateToGigDetail(gig);
   };
 
   // Start Order Checkout Flow from a Service
   const handleStartOrderFromService = (service: Service) => {
-    const matchedGig: MarketplaceGig = gigs.find(
-      g => g.id === service.id || g.title.toLowerCase() === service.title.toLowerCase()
-    ) || {
-      id: service.id,
-      sellerId: 'ptenit-agency',
-      sellerName: 'PTENit Official Agency',
-      sellerAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
-      sellerLevel: 'Top Rated Official Agency',
-      title: service.title,
-      category: service.category,
-      description: service.fullDescription || service.shortDescription,
-      thumbnail: service.thumbnail || 'https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fit=crop&w=800&q=80',
-      rating: service.rating || 5.0,
-      reviewsCount: service.reviewsCount || 48,
-      packages: service.packages || {
-        basic: { name: 'Basic Package', price: 10000, deliveryDays: 3, revisions: '3', features: service.features || ['কাস্টম ডিজাইন'] },
-        standard: { name: 'Standard Package', price: 20000, deliveryDays: 5, revisions: '5', features: service.features || ['কাস্টম ডিজাইন', 'এসইও'] },
-        premium: { name: 'Premium Package', price: 35000, deliveryDays: 7, revisions: 'Unlimited', features: service.features || ['কাস্টম ডিজাইন', 'এসইও', 'সাপোর্ট'] }
-      },
-      tags: ['Official', 'PTENit', service.category],
-      status: 'active' as const
-    };
-
+    const matchedGig = mapServiceToGig(service);
     setSelectedService(null);
     setActiveGigForOrder(matchedGig);
   };
 
-  // Helper to map an Agency Service into a Marketplace Gig format for GigCard rendering
+  // Helper to map an Agency Service into a Marketplace Gig format for GigCard rendering & detailed package ordering
   const mapServiceToGig = (service: Service): MarketplaceGig => {
     const matchedGig = gigs.find(
       g => g.id === service.id || g.title.toLowerCase() === service.title.toLowerCase()
@@ -143,9 +109,14 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
         sellerAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
         sellerLevel: 'Official Top Rated Agency',
         isAgencyStaff: true,
-        offerBadge: 'অফিশিয়াল গ্যারান্টি'
+        offerBadge: matchedGig.offerBadge || 'অফিশিয়াল গ্যারান্টি'
       };
     }
+
+    const defaultFeatures = service.features && service.features.length > 0
+      ? service.features
+      : ['কাস্টম রেসপন্সিভ ডিজাইন', 'এসইও ফ্রেন্ডলি স্ট্রাকচার', 'টেকনিক্যাল সাপোর্ট', 'সোর্স ফাইল ডেলিভারি'];
+
     return {
       id: service.id,
       sellerId: 'ptenit-agency',
@@ -160,12 +131,30 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
       rating: service.rating || 5.0,
       reviewsCount: service.reviewsCount || 48,
       salesCount: 150,
-      packages: service.packages || {
-        basic: { name: 'Basic Package', price: 10000, deliveryDays: 3, revisions: 3, features: service.features || ['কাস্টম ডিজাইন'] },
-        standard: { name: 'Standard Package', price: 20000, deliveryDays: 5, revisions: 5, features: service.features || ['কাস্টম ডিজাইন', 'এসইও'] },
-        premium: { name: 'Premium Package', price: 35000, deliveryDays: 7, revisions: 'Unlimited', features: service.features || ['কাস্টম ডিজাইন', 'এসইও', 'সাপোর্ট'] }
+      packages: {
+        basic: {
+          name: service.packages?.basic?.name || 'বেসিক প্যাকেজ',
+          price: service.packages?.basic?.price ?? 5000,
+          deliveryDays: service.packages?.basic?.deliveryDays ?? 3,
+          revisions: (service.packages?.basic?.revisions as any) || '3',
+          features: service.packages?.basic?.features || defaultFeatures.slice(0, 3)
+        },
+        standard: {
+          name: service.packages?.standard?.name || 'স্ট্যান্ডার্ড প্যাকেজ',
+          price: service.packages?.standard?.price ?? 12000,
+          deliveryDays: service.packages?.standard?.deliveryDays ?? 5,
+          revisions: (service.packages?.standard?.revisions as any) || '5',
+          features: service.packages?.standard?.features || defaultFeatures.slice(0, 4)
+        },
+        premium: {
+          name: service.packages?.premium?.name || 'প্রিমিয়াম প্যাকেজ',
+          price: service.packages?.premium?.price ?? 25000,
+          deliveryDays: service.packages?.premium?.deliveryDays ?? 7,
+          revisions: (service.packages?.premium?.revisions as any) || 'Unlimited',
+          features: service.packages?.premium?.features || defaultFeatures
+        }
       },
-      tags: ['Official', 'PTENit', service.category],
+      tags: ['Official Agency', 'PTENit Guarantee', service.category],
       status: 'active' as const,
       offerBadge: 'অফিশিয়াল এজেন্সি'
     };
@@ -188,35 +177,65 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
 
   // STANDALONE FULL-PAGE VIEW FOR OFFICIAL AGENCY PACKAGES
   if (isStandalonePage) {
+    const displayedStandaloneServices = mobileAgencyExpanded
+      ? allPublishedServices
+      : allPublishedServices.slice(0, 4);
+
     return (
       <div className="w-full min-h-screen bg-white dark:bg-slate-900 font-bengali text-slate-900 dark:text-slate-100 py-6 sm:py-8 px-3 sm:px-8 md:px-12 lg:px-16 animate-fadeIn">
         <div className="max-w-[1920px] mx-auto space-y-8 sm:space-y-12">
           
-          {/* Top Header Bar */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
-            <div className="space-y-1">
-              <span className="text-[10px] sm:text-xs font-bold text-[#1DB954] uppercase tracking-wider flex items-center gap-1.5">
+          {/* Top Header Bar - Centered on Mobile, Row on Desktop */}
+          <div className="flex flex-col sm:flex-row items-center sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5 text-center sm:text-left">
+            <div className="space-y-1.5 flex flex-col items-center sm:items-start">
+              <span className="text-[10px] sm:text-xs font-bold text-[#1DB954] uppercase tracking-wider flex items-center gap-1.5 justify-center sm:justify-start">
                 <BadgeCheck className="w-4 h-4" />
                 PTENit Official Agency
               </span>
               <h1 className="text-xl sm:text-3xl font-black text-slate-900 dark:text-white">
                 {t('আমাদের অফিশিয়াল এজেন্সি প্যাকেজসমূহ', 'Our Official Agency Packages')}
               </h1>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-xl">
                 সরাসরি আমাদের এক্সপার্ট টিম থেকে প্রফেশনাল ওয়েব, মোবাইল অ্যাপ, এআই সফটওয়্যার ও সার্ভিস গ্রহণ করুন।
               </p>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <span className="px-3 py-1.5 bg-[#1DB954]/10 text-[#1DB954] border border-[#1DB954]/20 rounded-full text-xs font-bold">
+              <span className="px-3.5 py-1.5 bg-[#1DB954]/10 text-[#1DB954] border border-[#1DB954]/20 rounded-full text-xs font-bold shadow-sm">
                 {allPublishedServices.length} টি প্রস্তুত সার্ভিস
               </span>
             </div>
           </div>
 
-          {/* Full Grid of Agency Services - 5 Cols PC, 2 Cols Phone (using GigCard) */}
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-5 gap-2.5 sm:gap-4 lg:gap-5">
-            {allPublishedServices.map(renderServiceCard)}
+          {/* Grid of Agency Services - 5 Cols PC (all), 2 Cols Phone (4 cards by default, expandable) */}
+          <div className="space-y-6">
+            {/* Desktop View: Full Grid */}
+            <div className="hidden sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-5 gap-4 lg:gap-5">
+              {allPublishedServices.map(renderServiceCard)}
+            </div>
+
+            {/* Mobile View: 4 items initially on phone, or all when expanded */}
+            <div className="grid grid-cols-2 gap-2.5 sm:hidden">
+              {displayedStandaloneServices.map(renderServiceCard)}
+            </div>
+
+            {/* Mobile 'See All' / 'Show Less' Centered Button Below 4 Cards */}
+            {allPublishedServices.length > 4 && (
+              <div className="flex justify-center pt-2 sm:hidden">
+                <button
+                  type="button"
+                  onClick={() => setMobileAgencyExpanded(!mobileAgencyExpanded)}
+                  className="w-full max-w-xs py-2.5 px-5 rounded-2xl bg-[#1DB954] hover:bg-emerald-600 active:scale-95 text-slate-950 font-black text-xs flex items-center justify-center gap-2 transition font-bengali shadow-md cursor-pointer"
+                >
+                  <span>
+                    {mobileAgencyExpanded
+                      ? t('কম দেখুন (Show Less)', 'Show Less')
+                      : t(`সব দেখুন (${allPublishedServices.length} টি সার্ভিস)`, `See All (${allPublishedServices.length} Services)`)}
+                  </span>
+                  <ArrowRight className={`w-3.5 h-3.5 transition-transform ${mobileAgencyExpanded ? '-rotate-90' : 'rotate-90'}`} />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* DIGITAL PRODUCTS SECTION BELOW AGENCY PACKAGES */}
@@ -352,8 +371,8 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
     );
   }
 
-  // HOME PAGE SECTION VIEW - Show all official agency packages
-  const visibleAgencyServices = allPublishedServices;
+  // HOME PAGE SECTION VIEW - Show maximum 5 official agency packages (1 row of 5 on PC)
+  const visibleAgencyServices = allPublishedServices.slice(0, 5);
 
   return (
     <section className="py-8 sm:py-12 bg-slate-50 dark:bg-slate-900/80">
@@ -362,7 +381,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
         {/* SECTION 1: Official Agency Packages */}
         <div className="space-y-6 sm:space-y-8">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-            <div className="space-y-1.5 text-center sm:text-left">
+            <div className="space-y-1.5 text-center sm:text-left flex flex-col items-center sm:items-start">
               <span className="inline-flex items-center gap-1.5 text-[#1DB954] font-bold text-xs uppercase tracking-widest bg-[#1DB954]/10 px-3 py-1 rounded-full border border-[#1DB954]/20">
                 <BadgeCheck className="w-4 h-4 text-[#1DB954]" />
                 {t('প্রফেশনাল আইটি সলিউশন', 'Professional IT Solutions')}
@@ -375,23 +394,74 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
               </p>
             </div>
 
-            {setActiveTab && !isStandalonePage && (
-              <button
-                onClick={() => {
-                  setActiveTab('services');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-[#1DB954]/10 hover:bg-[#1DB954] text-[#1DB954] hover:text-white border border-[#1DB954]/30 font-black text-xs sm:text-sm md:text-base transition-all shadow-xs flex items-center gap-2 cursor-pointer font-bengali shrink-0 group active:scale-95"
-              >
-                <span>{t('সবগুলো দেখুন', 'See All')}</span>
-                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform" />
-              </button>
+            {!isStandalonePage && (
+              <div className="flex items-center gap-2">
+                {/* Mobile View Toggle */}
+                {mobileAgencyExpanded ? (
+                  <button
+                    type="button"
+                    onClick={() => setMobileAgencyExpanded(false)}
+                    className="sm:hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:text-[#1DB954] font-bold text-xs transition-colors cursor-pointer font-bengali shrink-0"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>{t('ফিরে যান', 'Back')}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setMobileAgencyExpanded(true)}
+                    className="sm:hidden inline-flex items-center gap-1 text-[#1DB954] hover:text-emerald-400 font-bold text-xs transition-all cursor-pointer font-bengali shrink-0 group"
+                  >
+                    <span>{t('সবগুলো দেখুন →', 'See All →')}</span>
+                  </button>
+                )}
+
+                {/* Desktop View Navigation */}
+                {setActiveTab && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('services');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="hidden sm:inline-flex items-center gap-1 text-[#1DB954] hover:text-emerald-400 font-bold text-sm hover:underline transition-all cursor-pointer font-bengali shrink-0 group"
+                  >
+                    <span>{t('সবগুলো দেখুন →', 'See All →')}</span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
 
-          {/* Agency Services Grid (5 cols PC x 1 row, 2 cols Phone x 2 rows) */}
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-5 gap-2.5 sm:gap-4 lg:gap-5">
-            {visibleAgencyServices.map(renderServiceCard)}
+          {/* Agency Services Grid: Desktop shows 5; Mobile shows max 4 unless expanded */}
+          <div className="space-y-4">
+            {/* Desktop (Hidden on mobile): 1 row of 5 */}
+            <div className="hidden sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-5 gap-4 lg:gap-5">
+              {visibleAgencyServices.map(renderServiceCard)}
+            </div>
+
+            {/* Mobile (Visible only on mobile): Max 4 unless expanded */}
+            <div className="grid grid-cols-2 gap-2.5 sm:hidden">
+              {(mobileAgencyExpanded ? allPublishedServices : allPublishedServices.slice(0, 4)).map(renderServiceCard)}
+            </div>
+
+            {/* Mobile View: Centered 'See All' button below the cards */}
+            {allPublishedServices.length > 4 && (
+              <div className="flex justify-center pt-2 sm:hidden">
+                <button
+                  type="button"
+                  onClick={() => setMobileAgencyExpanded(!mobileAgencyExpanded)}
+                  className="w-full max-w-xs py-2.5 px-5 rounded-2xl bg-[#1DB954] hover:bg-emerald-600 active:scale-95 text-slate-950 font-black text-xs flex items-center justify-center gap-2 transition font-bengali shadow-md cursor-pointer"
+                >
+                  <span>
+                    {mobileAgencyExpanded
+                      ? t('কম দেখুন (Show Less)', 'Show Less')
+                      : t(`সব দেখুন (${allPublishedServices.length} টি সার্ভিস)`, `See All (${allPublishedServices.length} Services)`)}
+                  </span>
+                  <ArrowRight className={`w-3.5 h-3.5 transition-transform ${mobileAgencyExpanded ? '-rotate-90' : 'rotate-90'}`} />
+                </button>
+              </div>
+            )}
           </div>
 
         </div>
@@ -400,9 +470,9 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
         <DigitalProductsSection setActiveTab={setActiveTab} />
 
         {/* SECTION 3: Popular Freelance Gigs Row */}
-        <div className="space-y-6 pt-6 border-t border-slate-200 dark:border-slate-800">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="space-y-1">
+        <div className="space-y-6 pt-8 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div className="space-y-1.5 text-center sm:text-left flex flex-col items-center sm:items-start">
               <span className="inline-flex items-center gap-1.5 text-[#1DB954] font-bold text-xs uppercase tracking-widest bg-[#1DB954]/10 px-3 py-1 rounded-full border border-[#1DB954]/20">
                 <Sparkles className="w-3.5 h-3.5" />
                 {t('পপুলার ফ্রিল্যান্সিং গিগস', 'Popular Freelance Gigs')}
@@ -411,33 +481,72 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                 {t('জনপ্রিয় গিগ ও ডিজিটাল সার্ভিসসমূহ', 'Popular Gigs & Digital Services')}
               </h2>
               <p className="text-slate-600 dark:text-slate-300 text-xs sm:text-sm font-bengali">
-                {t('জনপ্রিয় ফ্রিল্যান্সিং গিগস।', 'Popular freelance gigs and services.')}
+                {t('PTENit ভেরিফায়েড স্পেশালিস্টদের জনপ্রিয় ফ্রিল্যান্সিং গিগস।', 'Popular freelance gigs and services by verified specialists.')}
               </p>
             </div>
 
-            {setActiveTab && (
-              <button
-                onClick={() => {
-                  setActiveTab('marketplace', 'All');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl bg-[#1DB954]/10 hover:bg-[#1DB954] text-[#1DB954] hover:text-white border border-[#1DB954]/30 font-black text-xs sm:text-sm md:text-base transition-all shadow-xs flex items-center gap-2 cursor-pointer font-bengali shrink-0 group active:scale-95"
-              >
-                <span>{t('সবগুলো দেখুন', 'See All')}</span>
-                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform" />
-              </button>
-            )}
+            <div className="flex items-center gap-2">
+              {/* Mobile View Toggle */}
+              {mobileGigsExpanded ? (
+                <button
+                  type="button"
+                  onClick={() => setMobileGigsExpanded(false)}
+                  className="sm:hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:text-[#1DB954] font-bold text-xs transition-colors cursor-pointer font-bengali shrink-0"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>{t('ফিরে যান', 'Back')}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setMobileGigsExpanded(true)}
+                  className="sm:hidden inline-flex items-center gap-1 text-[#1DB954] hover:text-emerald-400 font-bold text-xs transition-all cursor-pointer font-bengali shrink-0 group"
+                >
+                  <span>{t('সবগুলো দেখুন →', 'See All →')}</span>
+                </button>
+              )}
+
+              {/* Desktop View Navigation */}
+              {setActiveTab && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('marketplace', 'All');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="hidden sm:inline-flex items-center gap-1 text-[#1DB954] hover:text-emerald-400 font-bold text-sm hover:underline transition-all cursor-pointer font-bengali shrink-0 group"
+                >
+                  <span>{t('সবগুলো দেখুন →', 'See All →')}</span>
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-5 gap-2.5 sm:gap-4 lg:gap-5">
-            {featuredGigs.map(gig => (
-              <GigCard
-                key={gig.id}
-                gig={gig}
-                onClick={() => navigateToGigDetail(gig)}
-                currentUser={currentUser}
-              />
-            ))}
+          {/* Gigs Grid: Desktop shows 5; Mobile shows max 4 unless expanded */}
+          <div>
+            {/* Desktop (Hidden on mobile): 1 row of 5 */}
+            <div className="hidden sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-5 gap-4 lg:gap-5">
+              {featuredGigs.map(gig => (
+                <GigCard
+                  key={gig.id}
+                  gig={gig}
+                  onClick={() => navigateToGigDetail(gig)}
+                  currentUser={currentUser}
+                />
+              ))}
+            </div>
+
+            {/* Mobile (Visible only on mobile): Max 4 unless expanded */}
+            <div className="grid grid-cols-2 gap-2.5 sm:hidden">
+              {(mobileGigsExpanded ? gigs : gigs.slice(0, 4)).map(gig => (
+                <GigCard
+                  key={gig.id}
+                  gig={gig}
+                  onClick={() => navigateToGigDetail(gig)}
+                  currentUser={currentUser}
+                />
+              ))}
+            </div>
           </div>
         </div>
 

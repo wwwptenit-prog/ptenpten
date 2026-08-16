@@ -268,6 +268,14 @@ export interface SubAdminMember {
   assignedAt: string;
 }
 
+export interface PaymentMethodItem {
+  id: string;
+  name: string;
+  logoUrl: string;
+  type?: 'mobile' | 'bank' | 'card' | 'other';
+  isActive?: boolean;
+}
+
 export interface SiteSettings {
   heroHeading: string;
   heroSubtext: string;
@@ -292,6 +300,7 @@ export interface SiteSettings {
   bankAccountName?: string;
   bankAccountNumber?: string;
   bankBranch?: string;
+  paymentLogos?: PaymentMethodItem[];
   enableMoneyBackGuarantee?: boolean;
   moneyBackGuaranteeDays?: number;
   moneyBackGuaranteeText?: string;
@@ -308,6 +317,11 @@ export interface SiteSettings {
   freelancerTaxDeductionPercent?: number;
   taxRegistrationNumber?: string;
   invoiceTaxNote?: string;
+  // Platform Commission & Fee Defaults
+  defaultCommissionRate?: number;
+  defaultTrainerRevShare?: number;
+  defaultClientFee?: number;
+  defaultWithdrawalFee?: number;
   // Sub-Admins & Support Team Access
   subAdminMembers?: SubAdminMember[];
   // Written Content Configuration
@@ -357,7 +371,9 @@ export interface DirectMessageItem {
   text: string;
   time: string;
   read: boolean;
+  unreadCount?: number;
   orderId?: string;
+  orderTitle?: string;
   targetTab?: string;
 }
 
@@ -373,6 +389,7 @@ export interface ChatMessage {
 
 export interface ActiveChatWindow {
   id: string;
+  orderId?: string;
   senderName: string;
   senderRole?: string;
   senderAvatar?: string;
@@ -525,6 +542,7 @@ export interface MarketplaceOrder {
   reviewComment?: string;
   createdAt: string;
   deadlineDate: string;
+  unreadMessageCount?: number;
   isPublicOffer?: boolean;
   assignedExpert?: string;
   reachCount?: number;
@@ -560,5 +578,6 @@ export interface DigitalProduct {
   downloadUrl: string;
   licenseKey?: string;
   demoUrl?: string;
+  createdAt?: string;
 }
 

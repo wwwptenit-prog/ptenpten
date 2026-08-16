@@ -22,7 +22,6 @@ import { AuthModal } from './components/AuthModal';
 import { AdminPanel } from './components/AdminPanel';
 import { TeacherDashboard } from './components/TeacherDashboard';
 import { CustomerDashboard } from './components/CustomerDashboard';
-import { QuickRoleSwitcher } from './components/QuickRoleSwitcher';
 import { MarketplaceSection } from './components/MarketplaceSection';
 import { FloatingAiChatbot } from './components/FloatingAiChatbot';
 import { FloatingMessengerWindows } from './components/FloatingMessengerWindows';
@@ -241,9 +240,6 @@ const MainAppContent: React.FC = () => {
           setActiveTab('home');
         }}
       />
-
-      {/* Temporary Floating Quick Role Tester for Dashboards */}
-      <QuickRoleSwitcher activeTab={activeTab} setActiveTab={handleSetActiveTab} />
 
       {/* Facebook-style Messenger Floating Chat Windows */}
       <FloatingMessengerWindows />

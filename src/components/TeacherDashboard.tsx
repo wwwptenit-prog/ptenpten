@@ -8,6 +8,8 @@ import {
   Clock,
   CheckCircle,
   CheckCircle2,
+  BadgeCheck,
+  Info,
   Award,
   Upload,
   User,
@@ -51,7 +53,8 @@ import {
   Image,
   Pencil,
   MoreVertical,
-  Zap
+  Zap,
+  Banknote
 } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { Assignment, AssignmentSubmission, Course, CustomerProject } from '../types';
@@ -199,6 +202,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
   // Detail Modal States for Offers & Projects
   const [selectedDetailCourse, setSelectedDetailCourse] = useState<Course | null>(null);
   const [selectedDetailProject, setSelectedDetailProject] = useState<CustomerProject | null>(null);
+  const [offerToastMsg, setOfferToastMsg] = useState<string | null>(null);
+  const [offerCountdown, setOfferCountdown] = useState<number>(45);
 
   // Notification and Message Filtering & Preferences Toggle State
   const [teacherNotifToggles, setTeacherNotifToggles] = useState({
@@ -545,6 +550,15 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
 
   // Offered & Active Courses - show all admin course offers to trainers
   const offeredCourses = courses.filter(c => c.offerStatus === 'offered');
+
+  // Auto countdown for live offer banner
+  useEffect(() => {
+    if (offeredCourses.length === 0) return;
+    const interval = setInterval(() => {
+      setOfferCountdown(prev => (prev <= 1 ? 45 : prev - 1));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [offeredCourses.length]);
 
   const teacherCourses = courses.filter(c =>
     c.offerStatus === 'accepted' ||
@@ -1135,6 +1149,150 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
               </button>
             </div>
           </div>
+
+          {/* LIVE OFFER & ORDER NOTIFICATION BANNER INSIDE COVER SECTION */}
+          {offeredCourses.length > 0 && (
+            <div className="relative z-20 mt-3 sm:mt-4 max-w-3xl mx-auto animate-slideUp">
+              {(() => {
+                const offerCourse = offeredCourses[0];
+                const coursePrice = offerCourse.price || 8500;
+                const teacherEarnings = Math.round(coursePrice * ((offerCourse.teacherCommissionRate || 90) / 100));
+                const totalModules = offerCourse.targetModules || (offerCourse.modules?.length || 3);
+                const totalLessons = offerCourse.targetLessons || 18;
+
+                return (
+                  <div className="relative overflow-hidden bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-2 border-emerald-500/30 dark:border-emerald-500/40 rounded-2xl sm:rounded-3xl p-3.5 sm:p-4.5 shadow-2xl text-slate-900 dark:text-white transition-all duration-300 group hover:border-emerald-500/60">
+                    {/* Soft Ambient Glows */}
+                    <div className="absolute -right-10 -top-10 w-36 h-36 rounded-full blur-3xl pointer-events-none bg-emerald-500/15 dark:bg-emerald-500/20" />
+                    <div className="absolute -left-10 -bottom-10 w-28 h-28 rounded-full blur-3xl pointer-events-none bg-teal-500/15 dark:bg-teal-500/20" />
+
+                    {/* Top Sub-Bar: Admin Badge, Offer Tag & Live Countdown */}
+                    <div className="relative z-10 flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-100 dark:border-slate-800/80">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {/* Admin Badge */}
+                        <div className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-full text-xs font-bold border border-slate-200 dark:border-slate-700">
+                          <img
+                            src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=120&q=80"
+                            alt="PTENit Admin"
+                            className="w-4 h-4 rounded-full object-cover border border-emerald-500"
+                          />
+                          <span>PTENit Academy Admin</span>
+                          <BadgeCheck className="w-3.5 h-3.5 text-[#1DB954] shrink-0" />
+                        </div>
+
+                        <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 rounded-full text-[11px] font-extrabold border border-emerald-500/30">
+                          <Sparkles className="w-3 h-3 text-[#1DB954]" />
+                          নতুন কোর্স অফার
+                        </span>
+                      </div>
+
+                      {/* Live Countdown Badge */}
+                      <div
+                        className="flex items-center gap-1.5 px-3 py-1 bg-amber-50 dark:bg-amber-950/40 border border-amber-400/60 text-amber-800 dark:text-amber-300 rounded-full text-xs font-black shrink-0 shadow-xs"
+                        title="অফার গ্রহণের সময়সীমা"
+                      >
+                        <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 animate-spin" style={{ animationDuration: '4s' }} />
+                        <span className="font-mono font-black text-xs">
+                          {offerCountdown}s বাকি
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Main Banner Content */}
+                    <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+                      {/* Left: Cash Credit & Net Earnings */}
+                      <div className="flex items-center gap-3 shrink-0">
+                        <div className="px-3.5 py-2 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/60 dark:to-teal-950/40 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 shadow-sm flex items-center gap-2.5">
+                          <div className="w-9 h-9 rounded-xl bg-[#1DB954]/15 dark:bg-[#1DB954]/25 flex items-center justify-center shrink-0">
+                            <Banknote className="w-5 h-5 text-[#1DB954] animate-pulse" />
+                          </div>
+                          <div>
+                            <div className="text-base sm:text-lg font-black text-emerald-900 dark:text-emerald-200 font-mono tracking-tight leading-none flex items-center gap-0.5">
+                              <span>+৳</span>
+                              <span>{coursePrice.toLocaleString('bn-BD')}</span>
+                            </div>
+                            <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wider mt-0.5">
+                              ক্যাশ ক্রেডিট
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="hidden lg:block text-left pl-1">
+                          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
+                            আপনার সম্ভাব্য আয়:
+                          </span>
+                          <span className="text-xs font-black text-[#1DB954] font-mono">
+                            ৳{teacherEarnings.toLocaleString('bn-BD')}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Middle: Course Title & Features Pills */}
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate" title={offerCourse.title}>
+                          {offerCourse.title}
+                        </h4>
+
+                        <div className="flex items-center gap-2 flex-wrap text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                          <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700">
+                            📚 {totalModules}টি মডিউল
+                          </span>
+                          <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700">
+                            🎥 {totalLessons}টি লাইভ ক্লাস
+                          </span>
+                          <span className="px-2 py-0.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 rounded-md border border-emerald-500/20">
+                            • আয়: ৳{teacherEarnings.toLocaleString('bn-BD')}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Right: Actions (View Details & Receive Button) */}
+                      <div className="flex items-center justify-end gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-slate-800">
+                        {/* View Details Button */}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDetailCourse(offerCourse)}
+                          className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition cursor-pointer flex items-center gap-1.5 active:scale-95 shrink-0"
+                          title="কোর্সের বিস্তারিত দেখুন"
+                        >
+                          <Info className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                          <span>ভিউ ডিটেইলস</span>
+                        </button>
+
+                        {/* Receive Button */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            acceptCourseOffer(offerCourse.id, currentUser?.id, currentUser?.name);
+                            playChimeSound('accept');
+                            setOfferToastMsg(`🎉 '${offerCourse.title}' অফার রিসিভ করা হয়েছে • ৳${coursePrice.toLocaleString('bn-BD')}`);
+                            setTimeout(() => setOfferToastMsg(null), 4000);
+                          }}
+                          className="px-4 py-2 bg-[#1DB954] hover:bg-[#19a34a] text-slate-950 font-black rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-emerald-500/25 active:scale-95 transition cursor-pointer shrink-0"
+                        >
+                          <Zap className="w-4 h-4 fill-slate-950 text-slate-950" />
+                          <span>রিসিভ</span>
+                          {offeredCourses.length > 0 && (
+                            <span className="ml-1 px-1.5 py-0.5 bg-slate-950 text-[#1DB954] text-[10px] font-black rounded-full leading-none">
+                              ({offeredCourses.length})
+                            </span>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Micro Animated Progress Line */}
+                    <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 mt-3 overflow-hidden">
+                      <div
+                        className="bg-gradient-to-r from-teal-400 via-[#1DB954] to-emerald-500 h-full rounded-full transition-all duration-1000 ease-linear"
+                        style={{ width: `${(offerCountdown / 45) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
 
           {/* Quick Metrics Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-slate-700/60">
@@ -1926,6 +2084,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                           onClick={() => {
                             acceptCourseOffer(course.id, currentUser?.id, currentUser?.name);
                             playChimeSound('accept');
+                            setOfferToastMsg(`🎉 '${course.title}' অফার রিসিভ করা হয়েছে • ৳${(course.price || 4500).toLocaleString()}`);
+                            setTimeout(() => setOfferToastMsg(null), 4000);
                           }}
                           className="flex-1 py-2.5 px-3 rounded-xl sm:rounded-2xl bg-gradient-to-r from-[#1DB954] to-emerald-600 hover:from-emerald-500 hover:to-teal-500 text-slate-950 dark:text-white font-black text-xs sm:text-sm shadow-md shadow-[#1DB954]/20 hover:shadow-lg transition-all cursor-pointer flex items-center justify-center gap-1 hover:scale-[1.02] active:scale-95"
                         >
@@ -3502,6 +3662,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                   onClick={() => {
                     acceptCourseOffer(selectedDetailCourse.id, currentUser?.id, currentUser?.name);
                     playChimeSound('accept');
+                    setOfferToastMsg(`🎉 '${selectedDetailCourse.title}' অফার রিসিভ করা হয়েছে • ৳${(selectedDetailCourse.price || 4500).toLocaleString()}`);
+                    setTimeout(() => setOfferToastMsg(null), 4000);
                     setSelectedDetailCourse(null);
                   }}
                   className="flex-1 py-3 px-4 bg-gradient-to-r from-[#1DB954] to-emerald-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs sm:text-sm rounded-xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer"
@@ -3522,6 +3684,26 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                   <span>প্রত্যাখ্যান</span>
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* FLOATING ACTION/SUCCESS TOAST (নিচে শর্ট ফ্লোটিং নোটিফিকেশন) */}
+        {/* ========================================================================= */}
+        {offerToastMsg && (
+          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 animate-slideUp font-bengali max-w-[95vw] sm:max-w-md">
+            <div className="flex items-center gap-2.5 px-4 py-2.5 bg-slate-950/95 backdrop-blur-xl border border-[#1DB954]/60 text-white shadow-2xl shadow-black/90 rounded-2xl text-xs sm:text-sm font-black ring-1 ring-white/10">
+              <CheckCircle2 className="w-4 h-4 text-[#1DB954] shrink-0 animate-pulse" />
+              <span className="truncate flex-1">{offerToastMsg}</span>
+              <button
+                type="button"
+                onClick={() => setOfferToastMsg(null)}
+                className="ml-1.5 p-1 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition cursor-pointer text-xs"
+                title="বন্ধ করুন"
+              >
+                ✕
+              </button>
             </div>
           </div>
         )}

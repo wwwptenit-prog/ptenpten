@@ -37,6 +37,64 @@ export const initialSiteSettings: SiteSettings = {
   bankAccountName: "PTENIT IT SOLUTIONS",
   bankAccountNumber: "2181100098765",
   bankBranch: "Uttara Branch, Dhaka",
+  paymentLogos: [
+    {
+      id: "pay-bkash",
+      name: "bKash",
+      logoUrl: "https://upload.wikimedia.org/wikipedia/commons/7/77/BKash_logo.png",
+      type: "mobile",
+      isActive: true
+    },
+    {
+      id: "pay-nagad",
+      name: "Nagad",
+      logoUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Nagad_Logo.png/800px-Nagad_Logo.png",
+      type: "mobile",
+      isActive: true
+    },
+    {
+      id: "pay-rocket",
+      name: "DBBL Rocket",
+      logoUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Rocket_mobile_banking_logo.svg/640px-Rocket_mobile_banking_logo.svg.png",
+      type: "mobile",
+      isActive: true
+    },
+    {
+      id: "pay-upay",
+      name: "Upay",
+      logoUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Upay_logo.png/640px-Upay_logo.png",
+      type: "mobile",
+      isActive: true
+    },
+    {
+      id: "pay-visa",
+      name: "Visa",
+      logoUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Visa_Inc._logo.svg/640px-Visa_Inc._logo.svg.png",
+      type: "card",
+      isActive: true
+    },
+    {
+      id: "pay-mastercard",
+      name: "MasterCard",
+      logoUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Mastercard-logo.svg/640px-Mastercard-logo.svg.png",
+      type: "card",
+      isActive: true
+    },
+    {
+      id: "pay-dbbl",
+      name: "Dutch-Bangla Bank / Nexus",
+      logoUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Dutch-Bangla_Bank_Logo.svg/640px-Dutch-Bangla_Bank_Logo.svg.png",
+      type: "bank",
+      isActive: true
+    },
+    {
+      id: "pay-ibbl",
+      name: "Islami Bank Bangladesh",
+      logoUrl: "https://upload.wikimedia.org/wikipedia/en/thumb/0/09/Islami_Bank_Bangladesh_Limited_Logo.svg/640px-Islami_Bank_Bangladesh_Limited_Logo.svg.png",
+      type: "bank",
+      isActive: true
+    }
+  ],
   enableMoneyBackGuarantee: true,
   moneyBackGuaranteeDays: 10,
   moneyBackGuaranteeText: "১০-দিনের মানি ব্যাক ও এস্ক্রো গ্যারান্টি",
@@ -51,6 +109,10 @@ export const initialSiteSettings: SiteSettings = {
   freelancerTaxDeductionPercent: 5,
   taxRegistrationNumber: "BIN-1928374651029",
   invoiceTaxNote: "সকল মূল্যের সাথে সরকারি ভ্যাট ও ট্যাক্স প্রযোজ্য।",
+  defaultCommissionRate: 10,
+  defaultTrainerRevShare: 90,
+  defaultClientFee: 0,
+  defaultWithdrawalFee: 1.5,
   subAdminMembers: [
     {
       id: "sub-1",
@@ -357,12 +419,12 @@ export const initialTestimonials: Testimonial[] = [
 export const initialUsers: User[] = [
   {
     id: "admin-1",
-    name: "PTENit Admin",
-    email: "admin@ptenit.com",
+    name: "Mds Kazi Sohag (Admin)",
+    email: "mdskazisohag@gmail.com",
     mobile: "01700000000",
     role: "admin",
     avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
-    title: "Chief Executive Officer & Admin",
+    title: "Founder, CEO & Lead Admin",
     createdAt: "2026-01-01"
   },
   {
@@ -1974,8 +2036,8 @@ export const initialGigs: MarketplaceGig[] = [
 export const initialUsers: User[] = [
   {
     id: "admin-1",
-    name: "PTENit Admin",
-    email: "admin@ptenit.com",
+    name: "Mds Kazi Sohag (Admin)",
+    email: "mdskazisohag@gmail.com",
     mobile: "01700000000",
     role: "admin",
     avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
@@ -2455,6 +2517,7 @@ export const initialMarketplaceOrders: MarketplaceOrder[] = [
     paymentMethod: "bKash Escrow",
     transactionId: "TRX-MKT-998877",
     status: "in_progress",
+    unreadMessageCount: 3,
     createdAt: "2026-02-14",
     deadlineDate: "2026-03-01"
   },
@@ -2477,6 +2540,7 @@ export const initialMarketplaceOrders: MarketplaceOrder[] = [
     paymentMethod: "bKash Escrow",
     transactionId: "TRX-BK-774411",
     status: "pending_approval",
+    unreadMessageCount: 4,
     createdAt: "2026-02-16",
     deadlineDate: "2026-02-22"
   },
@@ -2499,6 +2563,7 @@ export const initialMarketplaceOrders: MarketplaceOrder[] = [
     paymentMethod: "Nagad Escrow",
     transactionId: "TRX-NG-221100",
     status: "in_progress",
+    unreadMessageCount: 2,
     createdAt: "2026-02-16",
     deadlineDate: "2026-02-20"
   },
@@ -2521,6 +2586,7 @@ export const initialMarketplaceOrders: MarketplaceOrder[] = [
     paymentMethod: "bKash Escrow",
     transactionId: "TRX-BK-991201",
     status: "in_review",
+    unreadMessageCount: 1,
     deliveryNote: "প্রিয় ভাইয়া, আপনার ওয়েবসাইটের সোর্স কোড ও সি প্যানেল সেটআপ সম্পূর্ণ করে ফাইল আপলোড করা হলো। ফাইলটি ডাউনলোড করে চেক করুন।",
     deliveryFileUrl: "https://github.com/example/ecommerce-release.zip",
     deliveryFileName: "ecommerce-laravel-react-v1.0.zip",
@@ -2616,39 +2682,39 @@ export const initialDigitalProducts: DigitalProduct[] = [
     id: "dp-4",
     title: "ডিজিটাল মার্কেটিং বাল্ক এসএমএস ও ইমেইল অটোমেশন টুল (লাইফটাইম)",
     category: "Marketing Automation",
-    price: 1990,
+    price: 0,
     originalPrice: 4000,
     thumbnail: "https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=800&q=80",
     shortDescription: "এক ক্লিকে হাজার হাজার বাল্ক এসএমএস ও টার্গেটেড ইমেইল পাঠানোর সিকিউর ডেস্কটপ ও ওয়েব টুল।",
-    fullDescription: "ফেসবুক, গুগোল ও কাস্টমার লিড গ্রুপে বাল্ক মেসেজিং অটোমেশন টুল। ১০০% ডেলিভারি রেট, প্রক্সি ফিল্টার এবং লাইফটাইম অফিসিয়াল লাইসেন্স কি ইন্সট্যান্ট ইমেইল করা হবে।",
+    fullDescription: "ফেসবুক, গুগোল ও কাস্টমার লিড গ্রুপে বাল্ক মেসেজিং অটোমেশন টুল। ১০০% ডেলিভারি রেট, প্রক্সি ফিল্টার এবং লাইফটাইম অফিসিয়াল লাইসেন্স কি ইন্সট্যান্ট বিনামূল্যে দেওয়া হচ্ছে।",
     deliveryType: "auto",
     fileFormat: "EXE Setup & Key",
     fileSize: "18 MB",
-    rating: 4.8,
+    rating: 4.9,
     reviewsCount: 88,
     salesCount: 310,
-    features: ["১ ক্লিকে বাল্ক এসএমএস সেন্ডিং", "ইমেইল টেমপ্লেট মেকার", "লাইফটাইম অফিশিয়াল কি", "ইনস্ট্যান্ট অটো ইমেইল ফাইল"],
+    features: ["১ ক্লিকে বাল্ক এসএমএস সেন্ডিং", "ইমেইল টেমপ্লেট মেকার", "লাইফটাইম অফিশিয়াল কি", "বিনামূল্যে ইনস্ট্যান্ট ড্রাইভ ফাইল"],
     downloadUrl: "https://drive.google.com/file/d/ptenit-marketing-automation/view?usp=sharing",
-    licenseKey: "PTENIT-AUTO-MARKETING-KEY"
+    licenseKey: "PTENIT-FREE-AUTO-MARKETING-KEY"
   },
   {
     id: "dp-5",
     title: "১০০+ প্রিমিয়াম অ্যান্ড্রয়েড অ্যাপ ও ওয়েবসাইট UI/UX ডিজাইন বান্ডেল (Figma)",
     category: "UI/UX Assets",
-    price: 990,
+    price: 0,
     originalPrice: 2500,
     thumbnail: "https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?auto=format&fit=crop&w=800&q=80",
     shortDescription: "ই-কমার্স, রাইড শেয়ারিং, কোর্স পোর্টাল ও সোশ্যাল অ্যাপের ১০০+ ফিগমা সোর্স ফাইল ও ভেক্টর কিট।",
-    fullDescription: "ডিজাইনার ও ডেভেলপারদের জন্য মেগা ইউআই বান্ডেল। ১০০+ প্রিমিয়াম স্ক্রিন, কাস্টম ইল্যাস্ট্রেশন, ভেক্টর আইকন ও ফিগমা এক্সেস। পেমেন্টের সাথে সাথেই ইমেইলে লিঙ্ক চলে যাবে।",
+    fullDescription: "ডিজাইনার ও ডেভেলপারদের জন্য মেগা ইউআই বান্ডেল। ১০০+ প্রিমিয়াম স্ক্রিন, কাস্টম ইল্যাস্ট্রেশন, ভেক্টর আইকন ও ফিগমা এক্সেস সম্পূর্ণ বিনামূল্যে ডাউনলোডের সুযোগ।",
     deliveryType: "auto",
     fileFormat: "Figma Cloud & Assets",
     fileSize: "120 MB",
     rating: 5.0,
     reviewsCount: 112,
     salesCount: 450,
-    features: ["১০০+ কমপ্লিট ইউআই স্ক্রিন", "১০০% কাস্টমাইজেবল ফিগমা", "ভেক্টর ইল্যাস্ট্রেশন ফাইল", "ইনস্ট্যান্ট অটো ফাইল ইমেইল"],
+    features: ["১০০+ কমপ্লিট ইউআই স্ক্রিন", "১০০% কাস্টমাইজেবল ফিগমা", "ভেক্টর ইল্যাস্ট্রেশন ফাইল", "১-ক্লিকে ফ্রি ডাউনলোড"],
     downloadUrl: "https://drive.google.com/file/d/ptenit-figma-uiux-bundle/view?usp=sharing",
-    licenseKey: "PTENIT-FIGMA-UIKIT-ACCESS"
+    licenseKey: "PTENIT-FREE-FIGMA-UIKIT-ACCESS"
   }
 ];
 

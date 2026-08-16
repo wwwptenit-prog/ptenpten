@@ -21,6 +21,7 @@ export const CoursesSection: React.FC<CoursesSectionProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [pricingFilter, setPricingFilter] = useState<'All' | 'Free' | 'Paid'>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [mobileExpanded, setMobileExpanded] = useState<boolean>(false);
 
   const categories = ['All', ...Array.from(new Set(courses.map(c => c.category)))];
 
@@ -48,13 +49,11 @@ export const CoursesSection: React.FC<CoursesSectionProps> = ({
     return true;
   });
 
-  const coursesToDisplay = !isStandalonePage ? filteredCourses.slice(0, 4) : filteredCourses;
-
   return (
     <section className="py-8 sm:py-12 bg-white dark:bg-slate-900 min-h-screen font-bengali">
-      <div className="max-w-[1920px] mx-auto px-4 sm:px-8 md:px-12 lg:px-16 xl:px-20">
+      <div className="max-w-[1920px] mx-auto px-3 sm:px-6 md:px-10 lg:px-12 xl:px-16">
         
-        {/* Title Header */}
+        {/* Title Header - Centered on Mobile, Left-Right Split on Desktop */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6 sm:mb-8 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div className="flex flex-col items-center sm:items-start text-center sm:text-left gap-1.5 max-w-2xl">
             <span className="text-[#1DB954] font-bold text-xs uppercase tracking-widest bg-[#1DB954]/10 px-3 py-1 rounded-full border border-[#1DB954]/20 inline-flex items-center gap-1.5 w-fit">
@@ -68,95 +67,136 @@ export const CoursesSection: React.FC<CoursesSectionProps> = ({
             </p>
           </div>
 
-          {!isStandalonePage && setActiveTab && (
-            <button
-              onClick={() => setActiveTab('courses')}
-              className="inline-flex items-center gap-1.5 text-[#1DB954] hover:text-emerald-400 font-bold text-xs sm:text-sm hover:underline transition-all cursor-pointer font-bengali shrink-0 group"
-            >
-              <span>{t('সবগুলো দেখুন →', 'See All →')}</span>
-            </button>
+          {!isStandalonePage && (
+            <div className="flex items-center gap-2">
+              {/* Mobile View Toggle or Navigation */}
+              {mobileExpanded ? (
+                <button
+                  type="button"
+                  onClick={() => setMobileExpanded(false)}
+                  className="sm:hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:text-[#1DB954] font-bold text-xs transition-colors cursor-pointer font-bengali shrink-0"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>{t('ফিরে যান', 'Back')}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setMobileExpanded(true)}
+                  className="sm:hidden inline-flex items-center gap-1 text-[#1DB954] hover:text-emerald-400 font-bold text-xs transition-all cursor-pointer font-bengali shrink-0 group"
+                >
+                  <span>{t('সবগুলো দেখুন →', 'See All →')}</span>
+                </button>
+              )}
+
+              {/* Desktop View Navigation */}
+              {setActiveTab && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('courses')}
+                  className="hidden sm:inline-flex items-center gap-1 text-[#1DB954] hover:text-emerald-400 font-bold text-sm hover:underline transition-all cursor-pointer font-bengali shrink-0 group"
+                >
+                  <span>{t('সবগুলো দেখুন →', 'See All →')}</span>
+                </button>
+              )}
+            </div>
           )}
         </div>
 
-        {/* Filter Controls Bar (Visible in standalone or if active) */}
-        <div className="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-slate-700 shadow-sm mb-8 space-y-4">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            
-            {/* Search Input */}
-            <div className="relative w-full md:w-80">
-              <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
-              <input
-                type="text"
-                placeholder={t("কোর্স বা স্কিল লিখে সার্চ...", "Search courses or skills...")}
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs sm:text-sm focus:outline-none focus:border-[#1DB954]"
-              />
+        {/* Filter Controls Bar (Visible only when isStandalonePage or expanded / when user clicks see all) */}
+        {(isStandalonePage || mobileExpanded) && (
+          <div className="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-slate-700 shadow-sm mb-8 space-y-4 animate-fade-in">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+              
+              {/* Search Input */}
+              <div className="relative w-full md:w-80">
+                <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder={t("কোর্স বা স্কিল লিখে সার্চ...", "Search courses or skills...")}
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-xs sm:text-sm focus:outline-none focus:border-[#1DB954]"
+                />
+              </div>
+
+              {/* Free vs Paid Filter */}
+              <div className="flex items-center gap-2 w-full md:w-auto bg-slate-100 dark:bg-slate-900 p-1 rounded-xl">
+                <button
+                  onClick={() => setPricingFilter('All')}
+                  className={`flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    pricingFilter === 'All'
+                      ? 'bg-[#1DB954] text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {t('সব কোর্স', 'All Courses')}
+                </button>
+                <button
+                  onClick={() => setPricingFilter('Paid')}
+                  className={`flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    pricingFilter === 'Paid'
+                      ? 'bg-[#1DB954] text-[#ffffff] shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {t('প্রিমিয়াম কোর্স', 'Premium Courses')}
+                </button>
+                <button
+                  onClick={() => setPricingFilter('Free')}
+                  className={`flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    pricingFilter === 'Free'
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {t('ফ্রি কোর্স', 'Free Courses')}
+                </button>
+              </div>
+
             </div>
 
-            {/* Free vs Paid Filter */}
-            <div className="flex items-center gap-2 w-full md:w-auto bg-slate-100 dark:bg-slate-900 p-1 rounded-xl">
-              <button
-                onClick={() => setPricingFilter('All')}
-                className={`flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  pricingFilter === 'All'
-                    ? 'bg-[#1DB954] text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-white'
-                }`}
-              >
-                {t('সব কোর্স', 'All Courses')}
-              </button>
-              <button
-                onClick={() => setPricingFilter('Paid')}
-                className={`flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  pricingFilter === 'Paid'
-                    ? 'bg-[#1DB954] text-[#ffffff] shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-white'
-                }`}
-              >
-                {t('প্রিমিয়াম কোর্স', 'Premium Courses')}
-              </button>
-              <button
-                onClick={() => setPricingFilter('Free')}
-                className={`flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  pricingFilter === 'Free'
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-white'
-                }`}
-              >
-                {t('ফ্রি কোর্স', 'Free Courses')}
-              </button>
+            {/* Categories Horizontal Tabs */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-2 border-t border-slate-100 dark:border-slate-700/60 no-scrollbar">
+              <span className="text-xs font-bold text-slate-400 uppercase mr-2 flex items-center gap-1 shrink-0">
+                <Filter className="w-3.5 h-3.5" /> ক্যাটাগরি:
+              </span>
+              {categories.map(cat => (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all cursor-pointer font-bengali ${
+                    selectedCategory === cat
+                      ? 'bg-[#142B4D] text-[#1DB954] border border-[#1DB954]/50'
+                      : 'bg-slate-100 dark:bg-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+                  }`}
+                >
+                  {cat === 'All' ? 'সকল ক্যাটাগরি' : cat}
+                </button>
+              ))}
             </div>
 
           </div>
+        )}
 
-          {/* Categories Horizontal Tabs */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-2 border-t border-slate-100 dark:border-slate-700/60 no-scrollbar">
-            <span className="text-xs font-bold text-slate-400 uppercase mr-2 flex items-center gap-1 shrink-0">
-              <Filter className="w-3.5 h-3.5" /> ক্যাটাগরি:
-            </span>
-            {categories.map(cat => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition-all cursor-pointer font-bengali ${
-                  selectedCategory === cat
-                    ? 'bg-[#142B4D] text-[#1DB954] border border-[#1DB954]/50'
-                    : 'bg-slate-100 dark:bg-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
-                }`}
-              >
-                {cat === 'All' ? 'সকল ক্যাটাগরি' : cat}
-              </button>
-            ))}
-          </div>
-
-        </div>
-
-        {/* Courses Grid: 4 Columns 1 Row Layout */}
-        {coursesToDisplay.length > 0 ? (
+        {/* Courses Grid: 5 Columns on PC, 2 Columns on Phone (Max 4 on mobile initial) */}
+        {filteredCourses.length > 0 ? (
           <div className="space-y-8">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {coursesToDisplay.map(course => (
+            {/* DESKTOP GRID (Hidden on mobile): Shows 5 on Home, all on Standalone */}
+            <div className="hidden sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-5 gap-4 lg:gap-5">
+              {(!isStandalonePage ? filteredCourses.slice(0, 5) : filteredCourses).map(course => (
+                <CourseCard
+                  key={course.id}
+                  course={course}
+                  onOpenDetail={onOpenDetail}
+                  onQuickEnroll={onQuickEnroll}
+                />
+              ))}
+            </div>
+
+            {/* MOBILE GRID (Visible only on mobile): Shows max 4 unless mobileExpanded is true or isStandalonePage */}
+            <div className="grid grid-cols-2 gap-2.5 sm:hidden">
+              {(isStandalonePage || mobileExpanded ? filteredCourses : filteredCourses.slice(0, 4)).map(course => (
                 <CourseCard
                   key={course.id}
                   course={course}

@@ -194,24 +194,51 @@ export const Footer: React.FC<FooterProps> = ({ setActiveTab }) => {
 
         </div>
 
-        {/* Official Payment Methods Bar */}
+        {/* Official Payment Methods Logo Showcase */}
         <div className="py-6 border-b border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4 font-bengali">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-300">
-            <span className="text-[#1DB954]">💳 অফিশিয়াল পেমেন্ট মেথড:</span>
+            <span className="text-[#1DB954] flex items-center gap-1.5 font-black text-xs sm:text-sm">
+              💳 {t('অফিশিয়াল পেমেন্ট মেথড ও সিকিউর গেটওয়ে:', 'Official Payment Methods & Secure Gateways:')}
+            </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-            <span className="px-2.5 py-1 bg-pink-950/60 text-pink-400 border border-pink-800/40 rounded-lg font-bold">
-              bKash: {siteSettings.bkashNumber || '01712345678'}
-            </span>
-            <span className="px-2.5 py-1 bg-orange-950/60 text-orange-400 border border-orange-800/40 rounded-lg font-bold">
-              Nagad: {siteSettings.nagadNumber || '01700000000'}
-            </span>
-            <span className="px-2.5 py-1 bg-purple-950/60 text-purple-400 border border-purple-800/40 rounded-lg font-bold">
-              Rocket: {siteSettings.rocketNumber || '01900000000'}
-            </span>
-            <span className="px-2.5 py-1 bg-slate-800 text-emerald-400 border border-slate-700 rounded-lg font-bold">
-              {siteSettings.bankName || 'Dutch-Bangla Bank PLC'} ({siteSettings.bankAccountNumber || '2181100098765'})
-            </span>
+          
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-2 sm:gap-2.5">
+            {((siteSettings.paymentLogos && siteSettings.paymentLogos.length > 0)
+              ? siteSettings.paymentLogos.filter(p => p.isActive !== false)
+              : [
+                  { id: 'pay-bkash', name: 'bKash', logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/7/77/BKash_logo.png' },
+                  { id: 'pay-nagad', name: 'Nagad', logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Nagad_Logo.png/800px-Nagad_Logo.png' },
+                  { id: 'pay-rocket', name: 'Rocket', logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Rocket_mobile_banking_logo.svg/640px-Rocket_mobile_banking_logo.svg.png' },
+                  { id: 'pay-upay', name: 'Upay', logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Upay_logo.png/640px-Upay_logo.png' },
+                  { id: 'pay-visa', name: 'Visa', logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Visa_Inc._logo.svg/640px-Visa_Inc._logo.svg.png' },
+                  { id: 'pay-mastercard', name: 'MasterCard', logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Mastercard-logo.svg/640px-Mastercard-logo.svg.png' },
+                  { id: 'pay-dbbl', name: 'DBBL Nexus', logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Dutch-Bangla_Bank_Logo.svg/640px-Dutch-Bangla_Bank_Logo.svg.png' },
+                  { id: 'pay-ibbl', name: 'Islami Bank', logoUrl: 'https://upload.wikimedia.org/wikipedia/en/thumb/0/09/Islami_Bank_Bangladesh_Limited_Logo.svg/640px-Islami_Bank_Bangladesh_Limited_Logo.svg.png' }
+                ]
+            ).map(item => (
+              <div
+                key={item.id}
+                title={item.name}
+                className="bg-white/95 dark:bg-slate-800/90 hover:bg-white p-1.5 sm:p-2 rounded-lg sm:rounded-xl border border-slate-700/80 shadow-xs hover:border-[#1DB954] hover:shadow-md transition-all flex items-center justify-center h-8 sm:h-9 min-w-[50px] sm:min-w-[58px]"
+              >
+                <img
+                  src={item.logoUrl}
+                  alt={item.name}
+                  className="max-h-5 sm:max-h-6 max-w-[42px] sm:max-w-[52px] object-contain"
+                  onError={(e) => {
+                    // Fallback to text badge if external image fails
+                    const target = e.currentTarget;
+                    target.style.display = 'none';
+                    if (target.parentElement) {
+                      const span = document.createElement('span');
+                      span.className = 'text-[10px] sm:text-[11px] font-bold text-slate-800 dark:text-slate-200 px-1';
+                      span.innerText = item.name;
+                      target.parentElement.appendChild(span);
+                    }
+                  }}
+                />
+              </div>
+            ))}
           </div>
         </div>
 

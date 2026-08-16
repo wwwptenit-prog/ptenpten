@@ -58,6 +58,8 @@ import {
   Lock,
   Layers,
   Compass,
+  Banknote,
+  Coins,
   Home,
   Store,
   Bell,
@@ -86,6 +88,7 @@ import {
   Users,
   Volume2,
   VolumeX,
+  Menu,
 } from 'lucide-react';
 import { useData } from '../context/DataContext';
 import { MarketplaceGig, MarketplaceJob, MarketplaceOrder } from '../types';
@@ -426,6 +429,17 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory || 'All');
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+
+  // Sync search state to instantly show results
+  useEffect(() => {
+    if (searchQuery.trim()) {
+      if (selectedGig) setSelectedGig(null);
+      if (activeSubTab !== 'gigs') setActiveSubTab('gigs');
+      if (viewMode !== 'buying') setViewMode('buying');
+    }
+  }, [searchQuery]);
+  const [isMobileMarketplaceMenuOpen, setIsMobileMarketplaceMenuOpen] = useState(false);
   const [priceRangeFilter, setPriceRangeFilter] = useState<'all' | 'under3k' | '3k-10k' | '10k-30k' | 'over30k'>('all');
   const [deliveryFilter, setDeliveryFilter] = useState<'any' | '1day' | '3days' | '7days'>('any');
   const [ratingFilter, setRatingFilter] = useState<number>(0);
@@ -525,6 +539,10 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
 
   // Sound Synth for Toolkit Actions
   const playToolkitSound = (type: 'click' | 'success' | 'generate' | 'mute' | 'unmute' = 'click', forced: boolean = false) => {
+    try {
+      const saved = localStorage.getItem('ptenit_toolkit_sound');
+      if (saved !== null && saved === 'false' && !forced) return;
+    } catch {}
     if (!isToolkitSoundOn && !forced) return;
     try {
       if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
@@ -1128,7 +1146,18 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
   const [offerCountdown, setOfferCountdown] = useState(15);
   const [totalOfferDuration, setTotalOfferDuration] = useState(15);
   
+  // Sound toggle for live offers & order notification sound (Permanent Saved State)
+  const [isOfferSoundEnabled, setIsOfferSoundEnabled] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('ptenit_offer_sound_enabled');
+      return saved !== null ? JSON.parse(saved) === true : true;
+    } catch {
+      return true;
+    }
+  });
+
   // Modals for Offer details and See all
+  const [receivedOfferIds, setReceivedOfferIds] = useState<string[]>([]);
   const [selectedOfferForModal, setSelectedOfferForModal] = useState<LiveOfferItem | null>(null);
   const [isSeeAllOffersModalOpen, setIsSeeAllOffersModalOpen] = useState(false);
   const [justActionedOfferId, setJustActionedOfferId] = useState<string | null>(null);
@@ -1147,8 +1176,35 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
     }
   }, []);
 
-  // Web Audio Notification Sound Chime (Plays on new offer, immediately stoppable on action)
+  // Toggle Offer Sound Function (Persists permanently in localStorage)
+  const toggleOfferSound = useCallback(() => {
+    setIsOfferSoundEnabled(prev => {
+      const next = !prev;
+      setIsToolkitSoundOn(next);
+      try {
+        localStorage.setItem('ptenit_offer_sound_enabled', JSON.stringify(next));
+        localStorage.setItem('ptenit_toolkit_sound', String(next));
+      } catch {}
+      if (!next) {
+        stopOfferNotificationSound();
+      }
+      return next;
+    });
+  }, [stopOfferNotificationSound]);
+
+  // Web Audio Notification Sound Chime (Plays on new offer, NEVER plays if muted in state or localStorage)
   const playOfferNotificationSound = useCallback(() => {
+    // 1. Strict localStorage check
+    try {
+      const saved = localStorage.getItem('ptenit_offer_sound_enabled');
+      if (saved !== null && JSON.parse(saved) === false) {
+        return;
+      }
+    } catch {}
+
+    // 2. React state check
+    if (!isOfferSoundEnabled) return;
+
     try {
       // Close previous audio if running
       if (activeAudioContextRef.current && activeAudioContextRef.current.state !== 'closed') {
@@ -1201,7 +1257,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
     } catch {
       // Audio autoplay policy fallback
     }
-  }, []);
+  }, [isOfferSoundEnabled]);
 
   // When active offer changes, reset countdown based on that offer's dynamic duration and play sound
   useEffect(() => {
@@ -1284,10 +1340,10 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
         acceptCourseOffer(newCourseId, currentUser?.id, currentUser?.name);
       }
 
-      setSwitchSuccessMsg(`🎉 '${offer.title}' কোর্স অফারটি সফলভাবে রিসিভ করা হয়েছে! এটি "আমার পরিচালিত কোর্স" লিস্টে যুক্ত হয়েছে এবং মেন্টর সার্ভিস অ্যাক্টিভ হয়েছে।`);
+      setSwitchSuccessMsg(`🎉 '${offer.title}' কোর্স অফার রিসিভ করা হয়েছে • ৳${offer.budget.toLocaleString()}`);
       setTimeout(() => {
         setSwitchSuccessMsg('');
-      }, 5000);
+      }, 4000);
     } else {
       const newOrder: MarketplaceOrder = {
         id: `ord-mkt-${Date.now()}`,
@@ -1314,18 +1370,20 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
       };
 
       addMarketplaceOrder(newOrder);
-      setSwitchSuccessMsg(`🎉 '${offer.title}' অফারটি সফলভাবে রিসিভ করা হয়েছে! বাজেট: ৳${offer.budget.toLocaleString()}`);
+      setSwitchSuccessMsg(`🎉 '${offer.title}' অফার রিসিভ করা হয়েছে • ৳${offer.budget.toLocaleString()}`);
       setTimeout(() => {
         setSwitchSuccessMsg('');
-      }, 5000);
+      }, 4000);
     }
+
+    setReceivedOfferIds((prev) => (prev.includes(offer.id) ? prev : [...prev, offer.id]));
 
     setTimeout(() => {
       // Remove from active list
       setActiveOffersList((prev) => prev.filter((item) => item.id !== offer.id));
       setJustActionedOfferId(null);
       setOfferActionType(null);
-      setSelectedOfferForModal(null);
+      // Keep modal open so the user can review all details without pop-up disappearing
       setActiveOfferIndex((curr) => (curr >= activeOffersList.length - 1 ? 0 : curr));
     }, 400);
   };
@@ -1337,10 +1395,10 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
     setJustActionedOfferId(offer.id);
     setOfferActionType('rejected');
 
-    setSwitchSuccessMsg(`⚠️ '${offer.title.substring(0, 35)}...' অফারটি বাতিল/রিজেক্ট করা হয়েছে।`);
+    setSwitchSuccessMsg(`⚠️ '${offer.title.substring(0, 30)}...' বাতিল করা হয়েছে`);
     setTimeout(() => {
       setSwitchSuccessMsg('');
-    }, 4000);
+    }, 3500);
 
     setTimeout(() => {
       // Remove from active list
@@ -1355,6 +1413,13 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
   // Order Details Modal (Checkout & Freelancer Showcase)
   const [selectedGig, setSelectedGig] = useState<MarketplaceGig | null>(() => {
     try {
+      const savedGigData = localStorage.getItem('ptenit_selected_gig_data');
+      if (savedGigData) {
+        localStorage.removeItem('ptenit_selected_gig_data');
+        localStorage.removeItem('ptenit_selected_gig_id');
+        const parsed = JSON.parse(savedGigData);
+        if (parsed && parsed.id) return parsed;
+      }
       const savedGigId = localStorage.getItem('ptenit_selected_gig_id');
       if (savedGigId) {
         localStorage.removeItem('ptenit_selected_gig_id');
@@ -1367,6 +1432,17 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
 
   useEffect(() => {
     try {
+      const savedGigData = localStorage.getItem('ptenit_selected_gig_data');
+      if (savedGigData) {
+        localStorage.removeItem('ptenit_selected_gig_data');
+        localStorage.removeItem('ptenit_selected_gig_id');
+        const parsed = JSON.parse(savedGigData);
+        if (parsed && parsed.id) {
+          setSelectedGig(parsed);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+      }
       const savedGigId = localStorage.getItem('ptenit_selected_gig_id');
       if (savedGigId) {
         localStorage.removeItem('ptenit_selected_gig_id');
@@ -1676,13 +1752,178 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
   return (
     <div id="marketplace-top" className="py-6 px-4 sm:px-8 md:px-12 lg:px-16 xl:px-20 w-full max-w-[1920px] mx-auto space-y-8 font-sans text-slate-900 dark:text-slate-100 min-h-screen bg-slate-50 dark:bg-slate-950 pb-24 md:pb-8">
       
-      {/* PTENit MODERN FIVERR-STYLE MARKETPLACE HEADER */}
+      {/* PTENit MODERN FIVERR-STYLE MARKETPLACE HEADER (MATCHING PTENIT NAVBAR COLOR & STYLE) */}
       {!selectedGig && !['overview', 'my-orders', 'my-courses', 'saved_gigs', 'settings', 'post-project', 'public-offers'].includes(activeSubTab) && viewMode !== 'selling' && (
-        <div className="sticky top-0 z-40 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 -mx-4 sm:-mx-8 md:-mx-12 lg:-mx-16 xl:-mx-20 mb-6 shadow-sm">
-          <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-8 md:px-12 lg:px-16 xl:px-20 py-3 flex items-center justify-between gap-4">
+        <div className="sticky top-0 z-40 glass-nav border-b border-slate-700/60 text-white -mx-4 sm:-mx-8 md:-mx-12 lg:-mx-16 xl:-mx-20 mb-4 sm:mb-6 shadow-xl">
+          <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-8 md:px-12 lg:px-16 xl:px-20 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4">
           
+          {/* MOBILE VIEW HEADER (< md screen: Identical sizing & layout to PTENit Main Navbar) */}
+          <div className="flex md:hidden items-center justify-between gap-1.5 sm:gap-2 w-full">
+            {/* Left: PTENit Brand Logo */}
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedGig(null);
+                setViewMode('buying');
+                setActiveSubTab('gigs');
+                setSelectedCategory('All');
+                setSearchQuery('');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="flex items-center gap-2 text-left cursor-pointer shrink-0 group"
+              title="মার্কেটপ্লেস রিফ্রেশ"
+            >
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#1DB954] to-emerald-600 flex items-center justify-center font-bold text-lg text-white shadow-md shadow-[#1DB954]/20 transform group-hover:scale-105 transition-transform shrink-0">
+                P
+              </div>
+              <div className="flex flex-col">
+                <span className="font-heading text-lg font-black tracking-wider text-white flex items-center gap-0.5 leading-tight">
+                  PTEN<span className="text-[#1DB954]">it</span>
+                </span>
+                <span className="text-[8px] text-slate-300 font-medium tracking-tight">
+                  {viewMode === 'selling' ? 'Seller Workspace' : 'Marketplace'}
+                </span>
+              </div>
+            </button>
+
+            {/* Mobile Inline Search Bar (Exact same height & style as PTENit Navbar) */}
+            <div className="flex md:hidden flex-1 min-w-0 mx-1 relative items-center">
+              <div className="relative w-full flex items-center">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="সার্চ করুন..."
+                  className="w-full pl-7 pr-6 py-1.5 bg-slate-900/90 border border-slate-700/80 text-white rounded-xl text-xs placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[#1DB954] focus:border-[#1DB954] font-bengali shadow-inner"
+                />
+                <Search className="w-3.5 h-3.5 text-[#1DB954] absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-0.5"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+
+              {/* LIVE FLOATING SEARCH RESULTS DROPDOWN (MOBILE MARKETPLACE) */}
+              {searchQuery.trim() && (
+                <div className="absolute left-0 right-0 top-full mt-2 bg-[#142B4D] border border-slate-700 rounded-2xl shadow-2xl p-3 z-50 text-slate-200 max-h-80 overflow-y-auto">
+                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 border-b border-slate-700 pb-1 font-bengali flex items-center justify-between">
+                    <span>মার্কেটপ্লেস গিগসমূহ ({filteredGigs.length})</span>
+                    <span className="text-[9px] text-[#1DB954] font-normal">লাইভ ফলাফল</span>
+                  </div>
+
+                  {filteredGigs.length > 0 ? (
+                    <div className="space-y-1.5">
+                      {filteredGigs.slice(0, 4).map(gig => {
+                        const gigPrice = gig.packages?.basic?.price ?? (gig as any).price ?? 2500;
+                        const gigThumbnail = gig.images?.[0] || gig.sellerAvatar || 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?auto=format&fit=crop&w=300&q=80';
+                        return (
+                          <div
+                            key={gig.id}
+                            onClick={() => {
+                              setSelectedGig(gig);
+                              setViewMode('buying');
+                              setActiveSubTab('gigs');
+                              setSearchQuery('');
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                            className="flex items-center gap-2 p-1.5 hover:bg-slate-800/90 rounded-lg cursor-pointer transition-colors bg-slate-900/60 border border-slate-800"
+                          >
+                            <img
+                              src={gigThumbnail}
+                              alt={gig.title}
+                              className="w-9 h-9 rounded-md object-cover shrink-0 border border-slate-700"
+                            />
+                            <div className="flex-1 min-w-0 font-bengali">
+                              <p className="font-semibold text-xs text-white truncate">{gig.title}</p>
+                              <div className="flex items-center justify-between mt-0.5">
+                                <span className="text-[10px] text-slate-400 truncate max-w-[110px]">{gig.sellerName}</span>
+                                <span className="text-[11px] text-[#1DB954] font-bold">
+                                  ৳{gigPrice.toLocaleString('en-US')}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-center text-slate-400 py-3 text-xs font-bengali">
+                      কোনো গিগ বা সার্ভিস পাওয়া যায়নি।
+                    </p>
+                  )}
+
+                  {filteredGigs.length > 0 && (
+                    <div className="pt-2 mt-1.5 border-t border-slate-700/80">
+                      <button
+                        onClick={() => {
+                          setSelectedGig(null);
+                          setViewMode('buying');
+                          setActiveSubTab('gigs');
+                          window.scrollTo({ top: 400, behavior: 'smooth' });
+                        }}
+                        className="w-full py-1.5 px-2.5 rounded-xl bg-[#1DB954] hover:bg-emerald-600 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition font-bengali cursor-pointer shadow"
+                      >
+                        <Search className="w-3.5 h-3.5" />
+                        <span>সকল ফলাফল দেখুন ({filteredGigs.length} টি)</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Right Action Controls (Profile Avatar & Menu Drawer Toggle) */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {/* Profile Avatar or Login Button */}
+              {currentUser ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsProfileDropdownOpen(!isProfileDropdownOpen);
+                    setIsMobileMarketplaceMenuOpen(false);
+                  }}
+                  className="flex items-center p-0.5 rounded-full bg-slate-900 border-2 border-[#1DB954] cursor-pointer active:scale-95 transition"
+                  title="প্রোফাইল মেনু"
+                >
+                  <img
+                    src={currentUser.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"}
+                    alt={currentUser.name}
+                    className="w-7 h-7 rounded-full object-cover"
+                  />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={openAuthModal}
+                  className="px-2.5 py-1 text-xs font-bold text-white bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-600 transition cursor-pointer font-bengali"
+                >
+                  লগইন
+                </button>
+              )}
+
+              {/* Menu Drawer Toggle Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileMarketplaceMenuOpen(!isMobileMarketplaceMenuOpen);
+                  setIsProfileDropdownOpen(false);
+                }}
+                className="p-1.5 text-slate-200 hover:text-white cursor-pointer"
+                title="মার্কেটপ্লেস মেনু"
+              >
+                {isMobileMarketplaceMenuOpen ? <X className="w-6 h-6 text-[#1DB954]" /> : <Menu className="w-6 h-6" />}
+              </button>
+            </div>
+          </div>
+
+          {/* DESKTOP VIEW HEADER (>= md screen) */}
+          <div className="hidden md:flex items-center justify-between gap-4 w-full">
           {/* Left Brand Logo & Active Mode Indicator */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -1696,17 +1937,26 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
               className="flex items-center gap-2 text-left cursor-pointer group"
               title="মার্কেটপ্লেস রিফ্রেশ করুন"
             >
-              <span className="w-3.5 h-3.5 rounded-full bg-[#1DB954] animate-pulse shadow-[0_0_12px_#1DB954]"></span>
-              <span className="text-2xl font-black text-slate-900 dark:text-white tracking-tight font-heading group-hover:opacity-90 transition">
-                PTEN<span className="text-[#1DB954]">it</span>
-              </span>
-              <span className={`text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full shadow-sm ${
-                viewMode === 'selling'
-                  ? 'bg-amber-400 text-slate-950 border border-amber-500/30'
-                  : 'bg-[#1DB954] text-slate-950'
-              }`}>
-                {viewMode === 'selling' ? 'Seller Pro' : 'Market Buyer'}
-              </span>
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#1DB954] to-emerald-600 flex items-center justify-center font-bold text-xl text-white shadow-md shadow-[#1DB954]/20 transform group-hover:scale-105 transition-transform shrink-0">
+                P
+              </div>
+              <div className="flex flex-col">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xl font-black text-white tracking-wider font-heading group-hover:opacity-90 transition">
+                    PTEN<span className="text-[#1DB954]">it</span>
+                  </span>
+                  <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shadow-xs ${
+                    viewMode === 'selling'
+                      ? 'bg-amber-400/20 text-amber-300 border border-amber-400/40'
+                      : 'bg-[#1DB954]/20 text-[#1DB954] border border-[#1DB954]/40'
+                  }`}>
+                    {viewMode === 'selling' ? 'Seller' : 'Market'}
+                  </span>
+                </div>
+                <span className="text-[9px] text-slate-300 font-medium tracking-tight">
+                  Marketplace & Services
+                </span>
+              </div>
             </button>
 
             {/* Back to PTEN IT Main Website Home Button */}
@@ -1717,36 +1967,115 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                   setActiveTab('home');
                 }
               }}
-              className="flex items-center justify-center p-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-[#1DB954] text-white hover:text-slate-950 border border-slate-700/80 transition cursor-pointer shadow-md ml-1 group"
+              className="flex items-center justify-center p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 text-slate-300 hover:text-white border border-slate-700/60 hover:border-[#1DB954]/40 transition cursor-pointer shadow-sm ml-1 group"
               title="হোম পেজে যান"
             >
-              <Home className="w-4 h-4 text-[#1DB954] group-hover:text-slate-950 transition-transform" />
+              <Home className="w-4 h-4 text-slate-300 group-hover:text-[#1DB954] transition-colors" />
             </button>
           </div>
 
-          {/* Center Search Input Bar (Fiverr Style) */}
-          <div className="flex-1 max-w-2xl mx-2 hidden sm:block">
+          {/* Center Search Input Bar (Fiverr Style - Desktop) */}
+          <div className="flex-1 max-w-2xl mx-2 hidden md:block relative">
             <div className="relative flex items-center">
               <input
                 type="text"
                 placeholder={viewMode === 'selling' ? "আপনার সার্ভিস বা ক্লায়েন্ট অর্ডার দিয়ে সার্চ করুন..." : "What service are you looking for today?"}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-12 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-[#1DB954] focus:ring-1 focus:ring-[#1DB954] font-english"
+                className="w-full pl-10 pr-12 py-2 bg-slate-900/90 border border-slate-700/80 hover:border-slate-600 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1DB954]/40 focus:border-[#1DB954] font-english transition-all shadow-inner"
               />
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <button
-                onClick={() => setActiveSubTab('gigs')}
-                className="absolute right-1 top-1/2 -translate-y-1/2 p-1.5 bg-[#1DB954] hover:bg-[#19a34a] text-slate-950 rounded-md transition cursor-pointer"
-                title="Search"
-              >
-                <Search className="w-3.5 h-3.5 text-slate-950" />
-              </button>
+              <Search className="w-4 h-4 text-[#1DB954] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              {searchQuery ? (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              ) : (
+                <button
+                  onClick={() => setActiveSubTab('gigs')}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 bg-[#1DB954] hover:bg-emerald-400 text-slate-950 rounded-lg transition cursor-pointer font-bold shadow"
+                  title="Search"
+                >
+                  <Search className="w-3.5 h-3.5 text-slate-950 stroke-[2.5]" />
+                </button>
+              )}
             </div>
+
+            {/* LIVE FLOATING SEARCH RESULTS DROPDOWN (DESKTOP MARKETPLACE) */}
+            {searchQuery.trim() && (
+              <div className="absolute left-0 right-0 top-full mt-2 bg-[#142B4D] border border-slate-700 rounded-2xl shadow-2xl p-3 z-50 text-slate-200 max-h-96 overflow-y-auto">
+                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 border-b border-slate-700 pb-1 font-bengali flex items-center justify-between">
+                  <span>মার্কেটপ্লেস গিগসমূহ ({filteredGigs.length})</span>
+                  <span className="text-xs text-[#1DB954] font-normal">লাইভ ফলাফল</span>
+                </div>
+
+                {filteredGigs.length > 0 ? (
+                  <div className="space-y-1.5">
+                    {filteredGigs.slice(0, 5).map(gig => {
+                      const gigPrice = gig.packages?.basic?.price ?? (gig as any).price ?? 2500;
+                      const gigThumbnail = gig.images?.[0] || gig.sellerAvatar || 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?auto=format&fit=crop&w=300&q=80';
+                      return (
+                        <div
+                          key={gig.id}
+                          onClick={() => {
+                            setSelectedGig(gig);
+                            setViewMode('buying');
+                            setActiveSubTab('gigs');
+                            setSearchQuery('');
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className="flex items-center gap-3 p-2 hover:bg-slate-800/90 rounded-xl cursor-pointer transition-colors bg-slate-900/60 border border-slate-800"
+                        >
+                          <img
+                            src={gigThumbnail}
+                            alt={gig.title}
+                            className="w-11 h-11 rounded-lg object-cover shrink-0 border border-slate-700"
+                          />
+                          <div className="flex-1 min-w-0 font-bengali">
+                            <p className="font-semibold text-xs text-white truncate">{gig.title}</p>
+                            <div className="flex items-center justify-between mt-1">
+                              <span className="text-xs text-slate-400 truncate max-w-[200px]">{gig.sellerName} • {gig.category}</span>
+                              <span className="text-xs text-[#1DB954] font-bold">
+                                ৳{gigPrice.toLocaleString('en-US')}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-center text-slate-400 py-3 text-xs font-bengali">
+                    কোনো গিগ বা সার্ভিস পাওয়া যায়নি।
+                  </p>
+                )}
+
+                {filteredGigs.length > 0 && (
+                  <div className="pt-2 mt-2 border-t border-slate-700/80">
+                    <button
+                      onClick={() => {
+                        setSelectedGig(null);
+                        setViewMode('buying');
+                        setActiveSubTab('gigs');
+                        window.scrollTo({ top: 500, behavior: 'smooth' });
+                      }}
+                      className="w-full py-2 px-3 rounded-xl bg-[#1DB954] hover:bg-emerald-600 text-slate-950 font-black text-xs flex items-center justify-center gap-2 transition font-bengali cursor-pointer shadow"
+                    >
+                      <Search className="w-3.5 h-3.5" />
+                      <span>সকল ফলাফল দেখুন ({filteredGigs.length} টি গিগ)</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Right Action Icons & Mode Switcher */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0 font-english relative">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 font-english relative">
+
             {currentUser && (
               <>
                 {/* Notification Bell */}
@@ -1755,15 +2084,15 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                     setIsNotificationsOpen(!isNotificationsOpen);
                     setIsInboxModalOpen(false);
                   }}
-                  className={`relative p-2 rounded-lg transition cursor-pointer flex items-center justify-center ${
+                  className={`relative p-2 rounded-xl transition cursor-pointer flex items-center justify-center border ${
                     isNotificationsOpen
-                      ? 'bg-emerald-500/20 text-[#1DB954]'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      ? 'bg-[#1DB954] text-slate-950 border-[#1DB954] font-bold shadow-md shadow-[#1DB954]/20'
+                      : 'bg-slate-800/80 hover:bg-slate-700/90 text-slate-200 hover:text-white border-slate-700/60'
                   }`}
                   title="নটিফিকেশনসমূহ"
                 >
-                  <Bell className="w-4.5 h-4.5 text-slate-700 dark:text-slate-200" />
-                  <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 bg-rose-500 text-white text-[10px] font-black rounded-full flex items-center justify-center ring-2 ring-white dark:ring-slate-900 shadow-xs">
+                  <Bell className="w-4.5 h-4.5" />
+                  <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-rose-500 text-white text-[9px] font-black rounded-full flex items-center justify-center ring-2 ring-slate-900 shadow-xs">
                     {notifications.filter(n => !n.read).length || 3}
                   </span>
                 </button>
@@ -1774,20 +2103,20 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                     setIsInboxModalOpen(!isInboxModalOpen);
                     setIsNotificationsOpen(false);
                   }}
-                  className={`relative p-2 rounded-lg transition cursor-pointer flex items-center justify-center ${
+                  className={`relative p-2 rounded-xl transition cursor-pointer flex items-center justify-center border ${
                     isInboxModalOpen
-                      ? 'bg-emerald-500/20 text-[#1DB954]'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      ? 'bg-[#1DB954] text-slate-950 border-[#1DB954] font-bold shadow-md shadow-[#1DB954]/20'
+                      : 'bg-slate-800/80 hover:bg-slate-700/90 text-slate-200 hover:text-white border-slate-700/60'
                   }`}
                   title="ইনবক্স মেসেজ"
                 >
-                  <Mail className="w-4.5 h-4.5 text-slate-700 dark:text-slate-200" />
-                  <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 bg-[#1DB954] text-white text-[10px] font-black rounded-full flex items-center justify-center ring-2 ring-white dark:ring-slate-900 shadow-xs">
+                  <Mail className="w-4.5 h-4.5" />
+                  <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-amber-400 text-slate-950 text-[9px] font-black rounded-full flex items-center justify-center ring-2 ring-slate-900 shadow-xs">
                     {directMessages.filter(m => !m.read).length || 3}
                   </span>
                 </button>
 
-                {/* Saved Wishlist (Buying) */}
+                {/* Saved Wishlist (Buying) - Hidden on extra small mobile to save space, available in mobile menu */}
                 {viewMode === 'buying' && (
                   <button
                     onClick={() => {
@@ -1796,17 +2125,15 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                       setSelectedGig(null);
                       setShowSavedOnly(prev => !prev);
                     }}
-                    className={`relative p-2 rounded-lg transition cursor-pointer flex items-center justify-center ${
+                    className={`hidden sm:flex relative p-2 rounded-xl transition cursor-pointer items-center justify-center border ${
                       showSavedOnly
-                        ? 'bg-rose-500 text-white shadow-sm'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        ? 'bg-rose-500 text-white border-rose-500 shadow-md shadow-rose-500/20'
+                        : 'bg-slate-800/80 hover:bg-slate-700/90 text-slate-200 hover:text-white border-slate-700/60'
                     }`}
                     title="ফেভারিট গিগসমূহ"
                   >
-                    <Heart className={`w-4.5 h-4.5 ${showSavedOnly ? 'fill-current text-white' : savedGigIds.length > 0 ? 'text-rose-500 fill-rose-500' : 'text-slate-400'}`} />
-                    <span className={`absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 text-[10px] font-black rounded-full flex items-center justify-center ring-2 ring-white dark:ring-slate-900 shadow-xs ${
-                      showSavedOnly ? 'bg-rose-600 text-white' : 'bg-rose-500 text-white'
-                    }`}>
+                    <Heart className={`w-4.5 h-4.5 ${showSavedOnly ? 'fill-current text-white' : savedGigIds.length > 0 ? 'text-rose-400 fill-rose-400' : 'text-slate-200'}`} />
+                    <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 text-[10px] font-black rounded-full flex items-center justify-center ring-2 ring-slate-900 shadow-xs bg-rose-500 text-white">
                       {savedGigIds.length || 3}
                     </span>
                   </button>
@@ -1827,20 +2154,20 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                         }
                       }, 50);
                     }}
-                    className={`relative p-2 rounded-lg transition cursor-pointer flex items-center justify-center ${
+                    className={`relative p-2 rounded-xl transition cursor-pointer flex items-center justify-center border ${
                       activeSubTab === 'my-orders'
-                        ? 'bg-emerald-500/20 text-[#1DB954]'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        ? 'bg-[#1DB954] text-slate-950 border-[#1DB954] font-bold shadow-md shadow-[#1DB954]/20'
+                        : 'bg-slate-800/80 hover:bg-slate-700/90 text-slate-200 hover:text-white border-slate-700/60'
                     }`}
                     title="আমার অর্ডারসমূহ"
                   >
-                    <ShoppingBag className="w-4.5 h-4.5 text-slate-700 dark:text-slate-200" />
-                    <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 bg-[#1DB954] text-white text-[10px] font-black rounded-full flex items-center justify-center ring-2 ring-white dark:ring-slate-900 shadow-xs">
+                    <ShoppingBag className="w-4.5 h-4.5" />
+                    <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-[#1DB954] text-slate-950 text-[9px] font-black rounded-full flex items-center justify-center ring-2 ring-slate-900 shadow-xs">
                       {marketplaceOrders.length || 3}
                     </span>
                   </button>
                 ) : (
-                  /* Seller New Orders Icon Button - Shows pending orders count & decreases on work start */
+                  /* Seller New Orders Icon Button */
                   (() => {
                     const pendingOrdersCount = marketplaceOrders.filter(o => o.status === 'pending' || o.status === 'pending_approval').length;
                     return (
@@ -1857,16 +2184,16 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                             }
                           }, 50);
                         }}
-                        className={`relative p-2 rounded-lg transition cursor-pointer flex items-center justify-center ${
+                        className={`relative p-2 rounded-xl transition cursor-pointer flex items-center justify-center border ${
                           sellerSubTab === 'orders'
-                            ? 'bg-emerald-500/20 text-[#1DB954]'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                            ? 'bg-[#1DB954] text-slate-950 border-[#1DB954] font-bold shadow-md shadow-[#1DB954]/20'
+                            : 'bg-slate-800/80 hover:bg-slate-700/90 text-slate-200 hover:text-white border-slate-700/60'
                         }`}
-                        title="নতুন ক্লায়েন্ট অর্ডারসমূহ (New Client Orders)"
+                        title="নতুন ক্লায়েন্ট অর্ডারসমূহ"
                       >
-                        <ShoppingBag className="w-4.5 h-4.5 text-slate-700 dark:text-slate-200" />
+                        <ShoppingBag className="w-4.5 h-4.5" />
                         {pendingOrdersCount > 0 && (
-                          <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 bg-amber-500 text-white text-[10px] font-black rounded-full flex items-center justify-center ring-2 ring-white dark:ring-slate-900 shadow-xs animate-pulse">
+                          <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-amber-400 text-slate-950 text-[9px] font-black rounded-full flex items-center justify-center ring-2 ring-slate-900 shadow-xs animate-pulse">
                             {pendingOrdersCount}
                           </span>
                         )}
@@ -1877,7 +2204,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
               </>
             )}
 
-            {/* Switch to Specialist Mode / Buying Mode (Shown only if user has a Specialist account or is in selling mode) */}
+            {/* Switch to Specialist Mode / Buying Mode */}
             {((currentUser && (currentUser.role === 'instructor' || currentUser.role === 'admin' || (currentUser as any).isSpecialist)) || viewMode === 'selling') && (
               <button
                 onClick={() => {
@@ -1890,174 +2217,529 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                     setActiveSubTab('gigs');
                   }
                 }}
-                className="px-3.5 py-1.5 rounded-md text-xs font-black text-slate-900 dark:text-white bg-emerald-500/10 hover:bg-[#1DB954] hover:text-slate-950 dark:hover:text-slate-950 border border-[#1DB954]/40 transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+                className="hidden sm:flex px-3.5 py-2 rounded-xl text-xs font-black text-slate-950 bg-[#1DB954] hover:bg-[#19a34a] transition-all cursor-pointer items-center gap-1.5 shadow-md shadow-[#1DB954]/20 border border-[#1DB954]"
               >
-                <Zap className="w-3.5 h-3.5 text-[#1DB954]" />
-                <span>{viewMode === 'buying' ? 'স্পেশালিস্ট মোড' : 'বায়ার মোডে যান'}</span>
+                <Zap className="w-3.5 h-3.5 text-slate-950 fill-slate-950" />
+                <span>{viewMode === 'buying' ? 'স্পেশালিস্ট মোড' : 'বায়ার মোড'}</span>
               </button>
             )}
 
-            {/* User Avatar & Profile Dropdown Popup */}
+            {/* User Avatar & Profile Dropdown Trigger (Desktop) */}
             {currentUser ? (
-              <div className="relative flex items-center pl-2 border-l border-slate-200 dark:border-slate-700">
-                <button
-                  onClick={() => {
-                    setIsProfileDropdownOpen(!isProfileDropdownOpen);
-                    setIsNotificationsOpen(false);
-                    setIsInboxModalOpen(false);
-                  }}
-                  className="relative group cursor-pointer flex items-center gap-1 p-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-                  title="প্রোফাইল মেনু"
-                >
-                  <img
-                    src={currentUser.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"}
-                    alt={currentUser.name}
-                    className="w-8 h-8 rounded-full object-cover border-2 border-[#1DB954] group-hover:scale-105 transition"
-                  />
-                  <span className="absolute -bottom-0.5 right-3 w-2.5 h-2.5 bg-emerald-500 border border-white dark:border-slate-900 rounded-full"></span>
-                  <ChevronDown className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${isProfileDropdownOpen ? 'rotate-180' : ''}`} />
-                </button>
-
-                {/* Profile Popup Dropdown */}
-                {isProfileDropdownOpen && (
-                  <>
-                    <div 
-                      className="fixed inset-0 z-40" 
-                      onClick={() => setIsProfileDropdownOpen(false)}
-                    />
-                    <div className="absolute right-0 top-11 z-50 w-72 bg-[#0F172A] border border-[#1DB954]/50 rounded-2xl shadow-2xl p-3.5 text-slate-100 font-bengali space-y-2.5 divide-y divide-slate-800 animate-in fade-in slide-in-from-top-2 duration-150">
-                      {/* Profile Header Box */}
-                      <div className="p-3 bg-slate-900/90 rounded-xl border border-slate-800 flex items-center gap-3">
-                        <img
-                          src={currentUser.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"}
-                          alt={currentUser.name}
-                          className="w-11 h-11 rounded-full object-cover border-2 border-[#1DB954] shrink-0"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="font-extrabold text-white text-xs truncate">{currentUser.name}</p>
-                          <p className="text-[10px] text-slate-400 truncate font-mono">{currentUser.mobile || currentUser.email || 'PTENit Verified User'}</p>
-                          <div className="flex items-center gap-1.5 mt-1">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-[#1DB954]/20 text-[#1DB954] border border-[#1DB954]/40">
-                              {currentUser.role === 'admin' ? '🛡️ এডমিন একাউন্ট' : currentUser.role === 'instructor' ? '🛠️ স্পেশালিস্ট একাউন্ট' : '💼 গ্রাহক একাউন্ট'}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Primary Navigation Options */}
-                      <div className="pt-2 space-y-1">
-                        <button
-                          onClick={() => {
-                            setIsProfileDropdownOpen(false);
-                            if (setActiveTab) {
-                              const targetTab = currentUser.role === 'admin' ? 'admin' : currentUser.role === 'instructor' ? 'teacher-dashboard' : 'customer-dashboard';
-                              setActiveTab(targetTab);
-                            }
-                          }}
-                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer"
-                        >
-                          <span className="flex items-center gap-2.5">
-                            <LayoutDashboard className="w-4 h-4 text-[#1DB954]" />
-                            <span>{currentUser.role === 'admin' ? 'এডমিন প্যানেল' : currentUser.role === 'instructor' ? 'স্পেশালিস্ট ড্যাশবোর্ড' : 'গ্রাহক ড্যাশবোর্ড'}</span>
-                          </span>
-                          <span className="text-[10px] text-emerald-400 font-extrabold">ড্যাশবোর্ড</span>
-                        </button>
-
-                        {/* Marketplace View Mode Switcher if Specialist */}
-                        {currentUser && (currentUser.role === 'instructor' || currentUser.role === 'admin' || (currentUser as any).isSpecialist) && (
-                          <button
-                            onClick={() => {
-                              setIsProfileDropdownOpen(false);
-                              setViewMode(viewMode === 'buying' ? 'selling' : 'buying');
-                              setSelectedGig(null);
-                            }}
-                            className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-[#1DB954]/20 border border-[#1DB954]/30 text-xs font-bold text-emerald-300 transition cursor-pointer"
-                          >
-                            <span className="flex items-center gap-2.5">
-                              <Zap className="w-4 h-4 text-[#1DB954]" />
-                              <span>{viewMode === 'buying' ? '🛠️ স্পেশালিস্ট মোডে সুইচ করুন' : '💼 বায়ার মোডে সুইচ করুন'}</span>
-                            </span>
-                          </button>
-                        )}
-
-                        <button
-                          onClick={() => {
-                            setIsProfileDropdownOpen(false);
-                            setViewMode('buying');
-                            setActiveSubTab('my-orders');
-                            setSelectedGig(null);
-                          }}
-                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer"
-                        >
-                          <span className="flex items-center gap-2.5">
-                            <ShoppingBag className="w-4 h-4 text-[#1DB954]" />
-                            <span>আমার প্রজেক্ট ও অর্ডারসমূহ</span>
-                          </span>
-                        </button>
-
-                        <button
-                          onClick={() => {
-                            setIsProfileDropdownOpen(false);
-                            if (setActiveTab) setActiveTab('courses');
-                          }}
-                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-800 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer"
-                        >
-                          <span className="flex items-center gap-2.5">
-                            <BookOpen className="w-4 h-4 text-[#1DB954]" />
-                            <span>আমার লার্নিং ও কোর্সসমূহ</span>
-                          </span>
-                        </button>
-                      </div>
-
-                      {/* Settings & Controls */}
-                      <div className="pt-2 space-y-1">
-                        <button
-                          onClick={() => {
-                            setIsProfileDropdownOpen(false);
-                            setIsEditProfileModalOpen(true);
-                          }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 text-xs rounded-xl hover:bg-slate-800 text-slate-300 hover:text-white font-bold cursor-pointer transition"
-                        >
-                          <Settings className="w-4 h-4 text-slate-400" />
-                          <span>অ্যাকাউন্ট সেটিংস</span>
-                        </button>
-                      </div>
-
-                      {/* Logout Action */}
-                      <div className="pt-2">
-                        <button
-                          onClick={() => {
-                            setIsProfileDropdownOpen(false);
-                            setActiveSubTab('gigs');
-                            logout();
-                          }}
-                          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-600 text-rose-300 hover:text-white font-black text-xs border border-rose-500/40 cursor-pointer transition-all shadow-md"
-                        >
-                          <LogOut className="w-4 h-4" />
-                          <span>লগআউট করুন (Logout)</span>
-                        </button>
-                      </div>
-                    </div>
-                  </>
-                )}
-              </div>
+              <button
+                onClick={() => {
+                  setIsProfileDropdownOpen(!isProfileDropdownOpen);
+                  setIsNotificationsOpen(false);
+                  setIsInboxModalOpen(false);
+                }}
+                className="relative group cursor-pointer flex items-center gap-1.5 p-1 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 border border-slate-700/60 transition"
+                title="প্রোফাইল মেনু"
+              >
+                <img
+                  src={currentUser.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"}
+                  alt={currentUser.name}
+                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-cover border border-[#1DB954]/50 group-hover:scale-105 transition"
+                />
+                <span className="absolute -bottom-0.5 right-2 sm:right-3 w-2 sm:w-2.5 h-2 sm:h-2.5 bg-[#1DB954] border border-slate-950 rounded-full"></span>
+                <ChevronDown className={`w-3.5 h-3.5 text-slate-300 transition-transform duration-200 ${isProfileDropdownOpen ? 'rotate-180 text-[#1DB954]' : ''}`} />
+              </button>
             ) : (
               <button
                 onClick={openAuthModal}
-                className="px-4 py-1.5 bg-[#1DB954] hover:bg-[#19a34a] text-slate-950 font-black text-xs rounded-md shadow-sm transition cursor-pointer"
+                className="px-4 py-2 bg-[#1DB954] hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl shadow-md transition cursor-pointer"
               >
                 Sign In
               </button>
             )}
           </div>
+          </div>
 
         </div>
+
+        {/* COMPREHENSIVE UNIFIED PROFILE POPUP MODAL/DROPDOWN (MOBILE & DESKTOP) */}
+        {currentUser && isProfileDropdownOpen && (
+          <>
+            <div 
+              className="fixed inset-0 z-50 bg-black/50 backdrop-blur-2xs animate-in fade-in duration-150" 
+              onClick={() => setIsProfileDropdownOpen(false)}
+            />
+            <div className="fixed top-12 sm:top-14 right-2 sm:right-4 left-2 sm:left-auto z-50 sm:w-80 bg-[#0F172A] border-2 border-[#1DB954] rounded-2xl shadow-2xl p-3 text-slate-100 font-bengali space-y-2 divide-y divide-slate-800 animate-in fade-in zoom-in-95 duration-150 max-h-[85vh] overflow-y-auto">
+              {/* Profile Header Card */}
+              <div className="p-2.5 bg-slate-900/95 rounded-xl border border-slate-800 flex items-center gap-2.5">
+                <div className="relative shrink-0">
+                  <img
+                    src={currentUser.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"}
+                    alt={currentUser.name}
+                    className="w-10 h-10 rounded-full object-cover border-2 border-[#1DB954]"
+                  />
+                  <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 border border-slate-900 rounded-full"></span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-extrabold text-white text-xs truncate leading-tight">{currentUser.name}</p>
+                  <p className="text-[10px] text-slate-400 truncate font-mono mt-0.5">{currentUser.mobile || currentUser.email || 'PTENit Verified User'}</p>
+                  <div className="flex items-center gap-1.5 mt-1">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-[#1DB954]/20 text-[#1DB954] border border-[#1DB954]/40">
+                      {currentUser.role === 'admin' ? '🛡️ এডমিন একাউন্ট' : currentUser.role === 'instructor' ? '🛠️ স্পেশালিস্ট একাউন্ট' : '💼 গ্রাহক একাউন্ট'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Wallet Balance & Quick Overview Bar */}
+              <div className="pt-2">
+                <div className="p-2 bg-gradient-to-r from-slate-900 to-slate-800/80 rounded-xl border border-slate-800 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <Wallet className="w-3.5 h-3.5 text-[#1DB954]" />
+                    <div>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase">ওয়ালেট ব্যালেন্স</p>
+                      <p className="text-xs font-black text-white font-mono">৳{(currentUser as any)?.balance || '0.00'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => {
+                        setIsProfileDropdownOpen(false);
+                        if (setActiveTab) {
+                          const targetTab = currentUser?.role === 'admin' ? 'admin' : currentUser?.role === 'instructor' ? 'teacher-dashboard' : 'customer-dashboard';
+                          setActiveTab(targetTab);
+                        } else {
+                          setActiveSubTab('settings');
+                        }
+                      }}
+                      className="px-2 py-1 rounded bg-[#1DB954]/20 hover:bg-[#1DB954] text-[#1DB954] hover:text-slate-950 font-bold text-[10px] transition cursor-pointer border border-[#1DB954]/40"
+                    >
+                      টপআপ
+                    </button>
+                    <button
+                      onClick={() => {
+                        setIsProfileDropdownOpen(false);
+                        if (setActiveTab) {
+                          const targetTab = currentUser?.role === 'admin' ? 'admin' : currentUser?.role === 'instructor' ? 'teacher-dashboard' : 'customer-dashboard';
+                          setActiveTab(targetTab);
+                        } else {
+                          setActiveSubTab('settings');
+                        }
+                      }}
+                      className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[10px] transition cursor-pointer border border-slate-700"
+                    >
+                      উইথড্র
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Primary Navigation Options (Compact font) */}
+              <div className="pt-1.5 space-y-1 text-xs">
+                <button
+                  onClick={() => {
+                    setIsProfileDropdownOpen(false);
+                    if (setActiveTab) {
+                      const targetTab = currentUser?.role === 'admin' ? 'admin' : currentUser?.role === 'instructor' ? 'teacher-dashboard' : 'customer-dashboard';
+                      setActiveTab(targetTab);
+                    }
+                  }}
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <LayoutDashboard className="w-3.5 h-3.5 text-[#1DB954]" />
+                    <span>{currentUser?.role === 'admin' ? 'এডমিন প্যানেল' : currentUser?.role === 'instructor' ? 'স্পেশালিস্ট ড্যাশবোর্ড' : 'গ্রাহক ড্যাশবোর্ড'}</span>
+                  </span>
+                  <span className="text-[9px] text-emerald-400 font-extrabold bg-[#1DB954]/10 px-1.5 py-0.5 rounded">ড্যাশবোর্ড</span>
+                </button>
+
+                {/* Marketplace View Mode Switcher if Specialist */}
+                {currentUser && (currentUser.role === 'instructor' || currentUser.role === 'admin' || (currentUser as any).isSpecialist) && (
+                  <button
+                    onClick={() => {
+                      setIsProfileDropdownOpen(false);
+                      setViewMode(viewMode === 'buying' ? 'selling' : 'buying');
+                      setSelectedGig(null);
+                    }}
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-[#1DB954]/20 border border-[#1DB954]/30 text-xs font-bold text-emerald-300 transition cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Zap className="w-3.5 h-3.5 text-[#1DB954]" />
+                      <span>{viewMode === 'buying' ? 'স্পেশালিস্ট মোডে স্যুইচ করুন' : 'বায়ার মোডে স্যুইচ করুন'}</span>
+                    </span>
+                  </button>
+                )}
+
+                <button
+                  onClick={() => {
+                    setIsProfileDropdownOpen(false);
+                    setViewMode('buying');
+                    setActiveSubTab('my-orders');
+                    setSelectedGig(null);
+                  }}
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <ShoppingBag className="w-3.5 h-3.5 text-[#1DB954]" />
+                    <span>আমার প্রজেক্ট ও অর্ডারসমূহ</span>
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-mono font-bold">({marketplaceOrders.length})</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setIsProfileDropdownOpen(false);
+                    if (setActiveTab) setActiveTab('courses');
+                  }}
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <BookOpen className="w-3.5 h-3.5 text-[#1DB954]" />
+                    <span>আমার লার্নিং ও কোর্সসমূহ</span>
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setIsProfileDropdownOpen(false);
+                    setViewMode('buying');
+                    setActiveSubTab('post-project');
+                    setSelectedGig(null);
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer"
+                >
+                  <PlusCircle className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>কাস্টম প্রজেক্ট পোস্ট করুন</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setIsProfileDropdownOpen(false);
+                    setShowSavedOnly(true);
+                    setActiveSubTab('gigs');
+                    setSelectedGig(null);
+                  }}
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <Heart className="w-3.5 h-3.5 text-rose-400" />
+                    <span>পছন্দের গিগসমূহ (Wishlist)</span>
+                  </span>
+                  <span className="text-[10px] text-rose-400 font-mono font-bold">({savedGigIds.length})</span>
+                </button>
+              </div>
+
+              {/* Settings & Profile Edit Controls */}
+              <div className="pt-1.5 space-y-1">
+                <button
+                  onClick={() => {
+                    setIsProfileDropdownOpen(false);
+                    setActiveSubTab('settings');
+                    setSelectedGig(null);
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white font-bold cursor-pointer transition"
+                >
+                  <Settings className="w-3.5 h-3.5 text-slate-400" />
+                  <span>অ্যাকাউন্ট সেটিংস ও প্রোফাইল এডিট</span>
+                </button>
+              </div>
+
+              {/* Logout Action */}
+              <div className="pt-1.5">
+                <button
+                  onClick={() => {
+                    setIsProfileDropdownOpen(false);
+                    setActiveSubTab('gigs');
+                    logout();
+                  }}
+                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-600 text-rose-300 hover:text-white font-black text-xs border border-rose-500/40 cursor-pointer transition-all shadow-md"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>লগআউট করুন (Logout)</span>
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Mobile Slide-Over Navigation Menu with CATEGORIES & FILTERS INCLUDED */}
+        {isMobileMarketplaceMenuOpen && (
+          <div className="md:hidden bg-slate-900 text-white border-t border-emerald-500/40 p-4 space-y-4 shadow-2xl animate-in slide-in-from-top-2 duration-150 max-h-[85vh] overflow-y-auto">
+            {/* 0. Top Return to PTENit Main Website CTA (Requirement #3) */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsMobileMarketplaceMenuOpen(false);
+                if (setActiveTab) setActiveTab('home');
+              }}
+              className="w-full flex items-center justify-between p-3 rounded-2xl bg-gradient-to-r from-emerald-950 via-slate-800 to-slate-850 border-2 border-[#1DB954] text-white hover:bg-slate-800 transition-all font-bengali shadow-xl cursor-pointer group active:scale-[0.99]"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#1DB954] text-slate-950 flex items-center justify-center font-black shadow-md shadow-[#1DB954]/30 group-hover:scale-105 transition-transform">
+                  <ArrowLeft className="w-5 h-5 text-slate-950 stroke-[2.5]" />
+                </div>
+                <div className="text-left">
+                  <div className="text-sm font-black text-white flex items-center gap-1.5 leading-tight">
+                    <span>Back PTENit</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#1DB954]/20 text-[#1DB954] font-mono border border-[#1DB954]/40">মেইন সাইট</span>
+                  </div>
+                  <div className="text-[11px] text-slate-300 font-medium mt-0.5">পিটেনআইটি মূল ওয়েবসাইটে ফিরে যান</div>
+                </div>
+              </div>
+              <ArrowLeft className="w-4 h-4 text-[#1DB954] group-hover:-translate-x-1 transition-transform" />
+            </button>
+
+            {/* Header */}
+            <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+              <span className="text-xs font-black text-emerald-400 font-bengali flex items-center gap-1.5">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#1DB954]" />
+                মার্কেটপ্লেস ক্যাটাগরি ও ফিল্টার
+              </span>
+              <button
+                onClick={() => setIsMobileMarketplaceMenuOpen(false)}
+                className="text-slate-400 hover:text-white p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* 1. Quick Navigation Shortcuts */}
+            <div className="grid grid-cols-2 gap-2 text-xs font-bold font-bengali">
+              <button
+                onClick={() => {
+                  setViewMode('buying');
+                  setActiveSubTab('gigs');
+                  setSelectedGig(null);
+                  setSelectedCategory('All');
+                  setIsMobileMarketplaceMenuOpen(false);
+                }}
+                className={`p-2.5 rounded-xl text-left flex items-center gap-2 border ${
+                  activeSubTab === 'gigs' && viewMode === 'buying' && selectedCategory === 'All' && !showSavedOnly
+                    ? 'bg-[#1DB954] text-slate-950 border-[#1DB954] font-black'
+                    : 'bg-slate-800/80 text-slate-200 border-slate-700/80 hover:bg-slate-800'
+                }`}
+              >
+                <Sparkles className="w-4 h-4 shrink-0" />
+                <span className="truncate">সকল গিগ ও সার্ভিস</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  setViewMode('buying');
+                  setActiveSubTab('post-project');
+                  setSelectedGig(null);
+                  setIsMobileMarketplaceMenuOpen(false);
+                }}
+                className={`p-2.5 rounded-xl text-left flex items-center gap-2 border ${
+                  activeSubTab === 'post-project'
+                    ? 'bg-[#1DB954] text-slate-950 border-[#1DB954] font-black'
+                    : 'bg-slate-800/80 text-slate-200 border-slate-700/80 hover:bg-slate-800'
+                }`}
+              >
+                <PlusCircle className="w-4 h-4 shrink-0 text-emerald-400" />
+                <span className="truncate">কাস্টম প্রজেক্ট পোস্ট</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  setViewMode('buying');
+                  setActiveSubTab('my-orders');
+                  setSelectedGig(null);
+                  setIsMobileMarketplaceMenuOpen(false);
+                }}
+                className={`p-2.5 rounded-xl text-left flex items-center gap-2 border ${
+                  activeSubTab === 'my-orders'
+                    ? 'bg-[#1DB954] text-slate-950 border-[#1DB954] font-black'
+                    : 'bg-slate-800/80 text-slate-200 border-slate-700/80 hover:bg-slate-800'
+                }`}
+              >
+                <ShoppingBag className="w-4 h-4 shrink-0 text-[#1DB954]" />
+                <span className="truncate">আমার অর্ডারসমূহ ({marketplaceOrders.length})</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  setShowSavedOnly(true);
+                  setActiveSubTab('gigs');
+                  setSelectedGig(null);
+                  setIsMobileMarketplaceMenuOpen(false);
+                }}
+                className={`p-2.5 rounded-xl text-left flex items-center gap-2 border ${
+                  showSavedOnly
+                    ? 'bg-rose-600 text-white border-rose-500 font-black'
+                    : 'bg-slate-800/80 text-slate-200 border-slate-700/80 hover:bg-slate-800'
+                }`}
+              >
+                <Heart className="w-4 h-4 shrink-0 text-rose-400" />
+                <span className="truncate">পছন্দের গিগ ({savedGigIds.length})</span>
+              </button>
+            </div>
+
+            {/* 2. CATEGORY TYPES SELECTION (ক্যাটাগরি টাইপ) */}
+            <div className="space-y-2 pt-2 border-t border-slate-800 font-bengali">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black text-white">📂 ক্যাটাগরি টাইপ নির্বাচন করুন</span>
+                <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded">
+                  {selectedCategory === 'All' ? 'সব সার্ভিস' : selectedCategory}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  { id: 'All', label: 'সব সার্ভিস (All)' },
+                  { id: 'AI Services', label: 'এআই ও সফটওয়্যার' },
+                  { id: 'Programming & Tech', label: 'প্রোগ্রামিং ও টেক' },
+                  { id: 'Graphics & Design', label: 'গ্রাফিক্স ও ডিজাইন' },
+                  { id: 'Digital Marketing', label: 'ডিজিটাল মার্কেটিং' },
+                  { id: 'Video & Animation', label: 'ভিডিও ও অ্যানিমেশন' },
+                  { id: 'SEO & Growth', label: 'এসইও ও গ্রোথ' },
+                  { id: 'Education & Training', label: 'এডুকেশন ও ট্রেনিং' }
+                ].map(cat => (
+                  <button
+                    key={cat.id}
+                    onClick={() => {
+                      setActiveSubTab('gigs');
+                      setSelectedGig(null);
+                      setSelectedCategory(cat.id);
+                      setShowSavedOnly(false);
+                      setIsMobileMarketplaceMenuOpen(false);
+                    }}
+                    className={`px-2.5 py-2 rounded-lg font-bold text-[11px] text-left transition border truncate ${
+                      (selectedCategory === cat.id || (cat.id === 'AI Services' && selectedCategory === 'AI Development')) && activeSubTab === 'gigs' && !showSavedOnly
+                        ? 'bg-[#1DB954] text-slate-950 border-[#1DB954] font-black shadow-xs'
+                        : 'bg-slate-800/90 text-slate-300 border-slate-700/80 hover:bg-slate-800 hover:text-white'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 3. DETAILED FILTER OPTIONS (ফিল্টার অপশনসমূহ) */}
+            <div className="space-y-3 pt-2 border-t border-slate-800 font-bengali">
+              <span className="text-xs font-black text-white flex items-center gap-1.5">
+                <Filter className="w-3.5 h-3.5 text-[#1DB954]" />
+                ফিল্টারিং অপশনসমূহ
+              </span>
+
+              {/* Price Filter */}
+              <div className="space-y-1">
+                <label className="text-[10px] text-slate-400 font-bold">বাজেট / প্রাইজ রেঞ্জ:</label>
+                <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                  {[
+                    { id: 'all', label: 'সব বাজেট' },
+                    { id: 'under3k', label: '৳৩,০০০ এর নিচে' },
+                    { id: '3k-10k', label: '৳৩,০০০ - ১০,০০০' },
+                    { id: '10k-30k', label: '৳১০,০০০ - ৩০,০০০' },
+                    { id: 'over30k', label: '৳৩০,০০০+' }
+                  ].map(p => (
+                    <button
+                      key={p.id}
+                      onClick={() => setPriceRangeFilter(p.id as any)}
+                      className={`px-2 py-1.5 rounded-md font-bold text-center border transition ${
+                        priceRangeFilter === p.id
+                          ? 'bg-[#1DB954] text-slate-950 border-[#1DB954] font-black'
+                          : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Delivery Time Filter */}
+              <div className="space-y-1">
+                <label className="text-[10px] text-slate-400 font-bold">ডেলিভারি সময়:</label>
+                <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                  {[
+                    { id: 'any', label: 'যেকোনো সময়' },
+                    { id: '1day', label: '⚡ ২৪ ঘণ্টা এক্সপ্রেস' },
+                    { id: '3days', label: '৩ দিনের মধ্যে' },
+                    { id: '7days', label: '৭ দিনের মধ্যে' }
+                  ].map(d => (
+                    <button
+                      key={d.id}
+                      onClick={() => setDeliveryFilter(d.id as any)}
+                      className={`px-2 py-1.5 rounded-md font-bold text-center border transition ${
+                        deliveryFilter === d.id
+                          ? 'bg-[#1DB954] text-slate-950 border-[#1DB954] font-black'
+                          : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                      }`}
+                    >
+                      {d.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Rating Filter */}
+              <div className="space-y-1">
+                <label className="text-[10px] text-slate-400 font-bold">মিনিমাম সেলার রেটিং:</label>
+                <div className="grid grid-cols-3 gap-1.5 text-[11px]">
+                  {[
+                    { id: 0, label: 'সব রেটিং' },
+                    { id: 4.5, label: '★ ৪.৫+' },
+                    { id: 4.8, label: '★ ৪.৮+' }
+                  ].map(r => (
+                    <button
+                      key={r.id}
+                      onClick={() => setRatingFilter(r.id)}
+                      className={`px-2 py-1.5 rounded-md font-bold text-center border transition ${
+                        ratingFilter === r.id
+                          ? 'bg-[#1DB954] text-slate-950 border-[#1DB954] font-black'
+                          : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                      }`}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Action Buttons: Clear Filters & Apply */}
+              <div className="flex items-center gap-2 pt-2">
+                <button
+                  onClick={() => {
+                    setSelectedCategory('All');
+                    setPriceRangeFilter('all');
+                    setDeliveryFilter('any');
+                    setRatingFilter(0);
+                    setSearchQuery('');
+                    setSortBy('popular');
+                  }}
+                  className="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-400 font-bold text-xs border border-slate-700 flex items-center justify-center gap-1.5 transition"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>ফিল্টার মুছুন</span>
+                </button>
+                <button
+                  onClick={() => setIsMobileMarketplaceMenuOpen(false)}
+                  className="flex-1 py-2 px-3 rounded-xl bg-[#1DB954] hover:bg-emerald-500 text-slate-950 font-black text-xs transition shadow-md"
+                >
+                  সার্ভিস দেখুন ({filteredGigs.length})
+                </button>
+              </div>
+            </div>
+
+            {/* Mode switch for specialists on mobile */}
+            {((currentUser && (currentUser.role === 'instructor' || currentUser.role === 'admin' || (currentUser as any).isSpecialist)) || viewMode === 'selling') && (
+              <div className="pt-2 border-t border-slate-800">
+                <button
+                  onClick={() => {
+                    setViewMode(viewMode === 'buying' ? 'selling' : 'buying');
+                    setSelectedGig(null);
+                    setIsMobileMarketplaceMenuOpen(false);
+                  }}
+                  className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md"
+                >
+                  <Zap className="w-4 h-4 text-amber-300" />
+                  <span>{viewMode === 'buying' ? 'স্পেশালিস্ট সেলার মোডে যান' : 'গ্রাহক বায়ার মোডে ফিরে যান'}</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
       )}
 
-      {/* CATEGORY & SERVICE FILTER SUB-NAVBAR (ONLY VISIBLE IN BUYER MARKETPLACE CATALOG MODE AND NOT IN DASHBOARD) */}
+      {/* CATEGORY & SERVICE FILTER SUB-NAVBAR (DESKTOP ONLY - HIDDEN ON MOBILE SCREEN TO KEEP FEED CLEAN AS REQUESTED) */}
       {viewMode === 'buying' && !['overview', 'my-orders', 'my-courses', 'saved_gigs', 'settings', 'post-project', 'public-offers'].includes(activeSubTab) && !selectedGig && (
-        <div className={`sticky top-[57px] z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 -mx-4 sm:-mx-8 md:-mx-12 lg:-mx-16 xl:-mx-20 px-4 sm:px-8 md:px-12 lg:px-16 xl:px-20 shadow-xs transition-all duration-300 ease-in-out ${
+        <div className={`hidden md:block sticky top-[57px] z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 -mx-4 sm:-mx-8 md:-mx-12 lg:-mx-16 xl:-mx-20 px-4 sm:px-8 md:px-12 lg:px-16 xl:px-20 shadow-xs transition-all duration-300 ease-in-out ${
           isFilterBarVisible
             ? 'translate-y-0 opacity-100 py-2.5 mb-6 max-h-[500px] pointer-events-auto'
             : '-translate-y-2 opacity-0 py-0 mb-2 max-h-0 overflow-hidden pointer-events-none'
@@ -2067,20 +2749,10 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
             {/* Category Bar with Flex-Wrap & 2-Line / See All Toggle */}
             <div className="flex-1 w-full">
-              <div className="flex items-center justify-between gap-2 mb-1 sm:hidden">
-                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 font-bengali">ক্যাটাগরি টাইপ:</span>
-                <button
-                  type="button"
-                  onClick={() => setShowAllCategories(!showAllCategories)}
-                  className="text-[11px] font-bold text-[#1DB954] hover:underline font-bengali flex items-center gap-1 cursor-pointer"
-                >
-                  <span>{showAllCategories ? 'কমিয়ে দেখুন' : 'সব ক্যাটাগরি (See All)'}</span>
-                  <ChevronDown className={`w-3 h-3 transition-transform ${showAllCategories ? 'rotate-180' : ''}`} />
-                </button>
-              </div>
-
-              <div className={`flex flex-wrap items-center gap-1.5 text-xs py-0.5 transition-all duration-300 ${
-                showAllCategories ? 'max-h-none' : 'max-h-[82px] sm:max-h-[88px] overflow-hidden'
+              <div className={`transition-all duration-300 ${
+                showAllCategories 
+                  ? 'flex flex-wrap items-center gap-1.5 text-xs py-1' 
+                  : 'flex flex-wrap items-center gap-1.5 text-xs py-0.5 max-h-[88px] overflow-hidden'
               }`}>
                 {[
                   { id: 'All', label: 'সব সার্ভিস (All)' },
@@ -2827,27 +3499,16 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
 
             return (
               <>
-                {/* Account Switch Toast Notification */}
-                {switchSuccessMsg && (
-                  <div className="p-4 bg-[#1DB954]/15 text-[#1DB954] font-black text-xs sm:text-sm rounded-2xl border border-[#1DB954]/40 shadow-md flex items-center justify-between gap-3 animate-fadeIn mb-4">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-5 h-5 shrink-0 text-[#1DB954]" />
-                      <span>{switchSuccessMsg}</span>
-                    </div>
-                    <button onClick={() => setSwitchSuccessMsg('')} className="p-1 hover:bg-[#1DB954]/20 rounded-lg text-slate-400 hover:text-white transition">✕</button>
-                  </div>
-                )}
-
                 {/* SPECIALIST DASHBOARD 2-COLUMN LAYOUT WITH LEFT SIDEBAR */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4 font-bengali animate-fadeIn">
                   
                   {/* UNIFIED SINGLE CONTAINER: COVER BANNER + ACTIONS + PROFILE INFO */}
                   <div className="lg:col-span-3 xl:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 rounded-3xl text-slate-900 dark:text-white shadow-xl shadow-slate-950/5 dark:shadow-black/40 font-bengali relative z-20 overflow-visible transition-all duration-300">
                     
-                    {/* 1. DYNAMIC TOP COVER BANNER: Auto-expands when live offers exist, shrinks gracefully when empty */}
-                    <div className={`relative w-full overflow-hidden rounded-t-3xl bg-slate-950 flex flex-col justify-between p-4 sm:p-6 transition-all duration-500 ease-in-out ${
+                    {/* 1. DYNAMIC TOP COVER BANNER: Auto-expands gracefully when live offers exist */}
+                    <div className={`relative w-full overflow-hidden rounded-t-3xl bg-slate-950 flex flex-col justify-between p-4 sm:p-5 transition-all duration-500 ease-in-out ${
                       activeOffersList.length > 0
-                        ? 'min-h-[250px] sm:min-h-[280px] md:min-h-[300px] pb-8 sm:pb-10'
+                        ? 'min-h-[200px] sm:min-h-[210px] md:min-h-[220px] pb-5 sm:pb-6'
                         : 'min-h-[135px] sm:min-h-[150px] md:min-h-[165px] pb-4'
                     }`}>
                       {/* Cover Photo / Texture with Dark/Emerald Tint */}
@@ -3046,194 +3707,191 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                         </div>
                       </div>
 
-                      {/* LIVE OFFER / ORDER NOTIFICATION BANNER (PERFECTLY CENTERED ON COVER) */}
+                      {/* LIVE OFFER & ORDER NOTIFICATION BANNER (প্রিমিয়াম স্লিক ও আকর্ষণীয় ব্যাংকনোট ক্যাশ-ক্রেডিট কার্ড) */}
                       {activeOffersList.length > 0 && activeOffersList[activeOfferIndex % activeOffersList.length] && (
-                        <div className="relative z-20 my-auto w-full max-w-4xl mx-auto py-2 sm:py-3">
+                        <div className="relative z-20 mt-3 sm:mt-4 max-w-4xl mx-auto animate-slideUp">
                           {(() => {
                             const currentOffer = activeOffersList[activeOfferIndex % activeOffersList.length];
                             const timerPercentage = totalOfferDuration > 0 ? (offerCountdown / totalOfferDuration) * 100 : 0;
                             const isBeingActioned = justActionedOfferId === currentOffer.id;
+                            const sellerPayout = Math.round(currentOffer.budget * 0.9);
 
                             return (
                               <div
                                 onMouseEnter={() => setIsOfferPaused(true)}
                                 onMouseLeave={() => setIsOfferPaused(false)}
-                                className={`relative overflow-hidden backdrop-blur-2xl bg-slate-900/90 hover:bg-slate-900/95 border ${
-                                  currentOffer.type === 'personal'
-                                    ? 'border-amber-500/40 shadow-amber-500/10'
-                                    : 'border-[#1DB954]/40 shadow-[#1DB954]/10'
-                                } rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-2xl shadow-black/60 transition-all duration-300 group`}
+                                className="relative overflow-hidden bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-2 border-emerald-500/30 dark:border-emerald-500/40 rounded-2xl sm:rounded-3xl p-3.5 sm:p-4.5 shadow-2xl text-slate-900 dark:text-white transition-all duration-300 group hover:border-emerald-500/60 font-bengali"
                               >
-                                {/* Ambient Background Lighting */}
-                                <div className={`absolute -right-10 -top-10 w-44 h-44 rounded-full blur-3xl pointer-events-none transition-all duration-500 ${
-                                  currentOffer.type === 'personal' ? 'bg-amber-500/15' : 'bg-[#1DB954]/15'
-                                }`} />
+                                {/* Subtle Ambient Glows */}
+                                <div className="absolute -right-10 -top-10 w-36 h-36 rounded-full blur-3xl pointer-events-none bg-emerald-500/15 dark:bg-emerald-500/20" />
+                                <div className="absolute -left-10 -bottom-10 w-28 h-28 rounded-full blur-3xl pointer-events-none bg-teal-500/15 dark:bg-teal-500/20" />
 
-                                {/* Top Bar: Badge, Source, Countdown Badge, See All, Next */}
-                                <div className="flex items-center justify-between gap-2.5 pb-2.5 border-b border-white/10 flex-wrap">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="relative flex h-2.5 w-2.5">
-                                      <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                                        currentOffer.type === 'personal' ? 'bg-amber-400' : 'bg-[#1DB954]'
-                                      }`}></span>
-                                      <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                                        currentOffer.type === 'personal' ? 'bg-amber-400' : 'bg-[#1DB954]'
-                                      }`}></span>
-                                    </span>
-                                    
-                                    {currentOffer.type === 'personal' ? (
-                                      <span className="text-[10px] sm:text-xs font-black px-3 py-1 rounded-full border border-amber-400/60 bg-gradient-to-r from-amber-500/25 via-yellow-500/20 to-amber-600/20 text-amber-300 flex items-center gap-1.5 shadow-md shadow-amber-950/40 backdrop-blur-md">
-                                        <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                                        <span>ডিরেক্ট পার্সোনাল অর্ডার</span>
-                                      </span>
-                                    ) : currentOffer.type === 'course' ? (
-                                      <span className="text-[10px] sm:text-xs font-black px-3 py-1 rounded-full border border-cyan-400/50 bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-300 flex items-center gap-1.5 shadow-sm backdrop-blur-md">
-                                        <GraduationCap className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                                        <span>{currentOffer.typeLabel.replace(/^[⚡🔒]\s*/, '')}</span>
-                                      </span>
-                                    ) : (
-                                      <span className="text-[10px] sm:text-xs font-black px-3 py-1 rounded-full border border-emerald-500/40 bg-emerald-500/20 text-emerald-300 flex items-center gap-1.5 shadow-sm backdrop-blur-md">
-                                        <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                                        <span>{currentOffer.typeLabel.replace(/^[⚡🔒]\s*/, '')}</span>
-                                      </span>
-                                    )}
-
-                                    <span className="text-[10px] text-slate-300 font-bold px-2.5 py-0.5 bg-white/5 rounded-lg border border-white/10 hidden xs:inline-block">
-                                      {currentOffer.category}
-                                    </span>
-                                  </div>
-
-                                  {/* Timer Badge + Pause Indicator + See All Button */}
-                                  <div className="flex items-center gap-2 shrink-0">
-                                    {/* Hover Pause Status Indicator */}
-                                    {isOfferPaused && (
-                                      <span className="text-[10px] font-bold text-amber-300 bg-amber-950/90 border border-amber-500/40 px-2.5 py-0.5 rounded-full animate-pulse flex items-center gap-1 shadow-xs">
-                                        ⏸️ পজড
-                                      </span>
-                                    )}
-
-                                    {/* Circular & Numeric Countdown */}
-                                    <div
-                                      className="flex items-center gap-1.5 px-3 py-1 bg-slate-950/90 border border-amber-400/40 text-amber-300 rounded-full text-[10px] sm:text-xs font-black shadow-inner"
-                                      title="মাউস হোভার করলে কাউন্টডাউন পজ থাকবে"
-                                    >
-                                      <Clock className={`w-3.5 h-3.5 text-amber-400 ${isOfferPaused ? '' : 'animate-spin'}`} style={{ animationDuration: '4s' }} />
-                                      <span className="font-mono text-white bg-amber-500/25 px-1.5 py-0.2 rounded">
-                                        {offerCountdown}s
-                                      </span>
-                                    </div>
-
-                                    {/* 'See All' button if multiple offers exist */}
-                                    {activeOffersList.length > 1 && (
-                                      <button
-                                        type="button"
-                                        onClick={() => setIsSeeAllOffersModalOpen(true)}
-                                        className="px-3 py-1 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white text-[10px] sm:text-xs font-bold border border-white/15 transition-all cursor-pointer flex items-center gap-1 shadow-sm active:scale-95"
-                                        title="সবগুলো অফার একসাথে দেখুন"
-                                      >
-                                        <span>সকল অফার ({activeOffersList.length})</span>
-                                        <ChevronRight className="w-3 h-3 text-[#1DB954]" />
-                                      </button>
-                                    )}
-
-                                    {/* Next Switch Control */}
-                                    {activeOffersList.length > 1 && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setActiveOfferIndex((curr) => (curr + 1) % activeOffersList.length);
-                                        }}
-                                        className="p-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer border border-white/10 active:scale-95"
-                                        title="পরবর্তী অফার"
-                                      >
-                                        <ChevronRight className="w-3.5 h-3.5" />
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-
-                                {/* Main Content: Client Info, Offer Title, Budget, Buttons */}
-                                <div className="pt-2.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
-                                  
-                                  {/* Left: Client Avatar + Name + Title */}
-                                  <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
-                                    <img
-                                      src={currentOffer.clientAvatar}
-                                      alt={currentOffer.clientName}
-                                      className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl object-cover border-2 border-[#1DB954] shrink-0 shadow-md"
-                                    />
-                                    <div className="min-w-0 flex-1 space-y-0.5">
-                                      <div className="flex items-center gap-2 flex-wrap">
-                                        <span className="text-xs sm:text-sm font-black text-white truncate">
-                                          {currentOffer.clientName}
-                                        </span>
-                                        {currentOffer.isVerified && (
-                                          <BadgeCheck className="w-3.5 h-3.5 text-[#1DB954] shrink-0" />
-                                        )}
-                                        <span className="text-[10px] text-amber-400 font-bold">★ {currentOffer.rating}</span>
-                                      </div>
-                                      <p className="text-sm sm:text-base font-extrabold text-white line-clamp-2 leading-snug">
-                                        {currentOffer.title}
-                                      </p>
-                                    </div>
-                                  </div>
-
-                                  {/* Right: Budget + Action Buttons (View Details & Receive) */}
-                                  <div className="flex items-center justify-between md:justify-end gap-3 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-white/10 flex-wrap">
-                                    <div className="text-left md:text-right pr-1">
-                                      <div className="flex items-center gap-1 md:justify-end">
-                                        <span className="text-[10px] text-slate-300 font-bold">
-                                          {currentOffer.type === 'course' || currentOffer.typeLabel.includes('কোর্স') ? 'কোর্স ফি / সম্মানিয়াম:' : 'বাজেট:'}
-                                        </span>
-                                        <span className="text-base sm:text-lg font-black text-[#1DB954] drop-shadow-sm">
-                                          ৳{currentOffer.budget.toLocaleString()}
-                                        </span>
-                                      </div>
-                                      <span className="text-[10px] text-slate-400 font-bold flex items-center gap-1">
-                                        <Clock className="w-3 h-3 text-slate-400" />
-                                        {currentOffer.type === 'course' || currentOffer.typeLabel.includes('কোর্স') ? 'টার্গেট / ক্লাসেস:' : 'ডেলিভারি:'} {currentOffer.deadline}
-                                      </span>
-                                    </div>
-
-                                    {/* Action Buttons */}
-                                    <div className="flex items-center gap-2">
-                                      {/* View Details Button */}
-                                      <button
-                                        type="button"
-                                        onClick={() => setSelectedOfferForModal(currentOffer)}
-                                        className="px-3.5 sm:px-4 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white font-bold text-xs border border-white/15 transition-all cursor-pointer shadow-sm flex items-center gap-1.5 active:scale-95"
-                                      >
-                                        <Info className="w-3.5 h-3.5 text-[#1DB954]" />
-                                        <span>View Details (বিস্তারিত)</span>
-                                      </button>
-
-                                      {/* Receive Button */}
-                                      {isBeingActioned && offerActionType === 'received' ? (
-                                        <button
-                                          disabled
-                                          className="px-4.5 py-2 bg-emerald-500 text-slate-950 font-black rounded-xl text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/30 animate-pulse"
-                                        >
-                                          <CheckCircle2 className="w-4 h-4 text-slate-950" />
-                                          <span>রিসিভড!</span>
-                                        </button>
-                                      ) : (
-                                        <button
-                                          type="button"
-                                          onClick={() => handleReceiveLiveOffer(currentOffer)}
-                                          className="px-4.5 sm:px-5 py-2 bg-gradient-to-r from-[#1DB954] to-emerald-400 hover:from-emerald-400 hover:to-[#1DB954] text-slate-950 font-black rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-[#1DB954]/25 hover:shadow-[#1DB954]/40 hover:scale-105 active:scale-95 transition-all cursor-pointer"
-                                        >
-                                          <Zap className="w-4 h-4 fill-slate-950 text-slate-950" />
-                                          <span>রিসিভ করুন</span>
-                                        </button>
+                                {/* Top Sub-Bar: Client Info, Type Badge, Show All Orders Button & Live Countdown */}
+                                <div className="relative z-10 flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-100 dark:border-slate-800/80">
+                                  <div className="flex items-center gap-2 flex-wrap min-w-0">
+                                    {/* Client Profile Pill */}
+                                    <div className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-full text-xs font-bold border border-slate-200 dark:border-slate-700 shrink-0">
+                                      <img
+                                        src={currentOffer.clientAvatar}
+                                        alt={currentOffer.clientName}
+                                        className="w-4 h-4 rounded-full object-cover border border-emerald-500 shrink-0"
+                                      />
+                                      <span className="truncate max-w-[130px] sm:max-w-[180px]">{currentOffer.clientName}</span>
+                                      {currentOffer.isVerified && (
+                                        <BadgeCheck className="w-3.5 h-3.5 text-[#1DB954] shrink-0" />
                                       )}
                                     </div>
+
+                                    {/* Order Type Tag */}
+                                    {currentOffer.type === 'personal' ? (
+                                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 rounded-full text-[11px] font-extrabold border border-amber-400/40">
+                                        <Lock className="w-3 h-3 text-amber-500" />
+                                        ডিরেক্ট পার্সোনাল অর্ডার
+                                      </span>
+                                    ) : (
+                                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 rounded-full text-[11px] font-extrabold border border-emerald-500/30">
+                                        <Sparkles className="w-3 h-3 text-[#1DB954]" />
+                                        {currentOffer.typeLabel.replace(/^[⚡🔒]\s*/, '')}
+                                      </span>
+                                    )}
+
+                                    {/* Time and location */}
+                                    <span className="hidden md:inline-flex text-[11px] text-slate-500 dark:text-slate-400 font-bold">
+                                      • {currentOffer.postedTime || '১০ মিনিট আগে'}
+                                    </span>
+                                  </div>
+
+                                  {/* Right side: 7 Orders Show Button + Live Countdown Badge */}
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    {/* 7 Orders Show Button (সকল অফার দেখুন) */}
+                                    <button
+                                      type="button"
+                                      onClick={() => setIsSeeAllOffersModalOpen(true)}
+                                      className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-black rounded-full border border-slate-200 dark:border-slate-700 transition cursor-pointer flex items-center gap-1.5 shadow-2xs active:scale-95"
+                                      title="সকল লাইভ অফার ও অর্ডার তালিকা দেখুন"
+                                    >
+                                      <ShoppingBag className="w-3.5 h-3.5 text-[#1DB954]" />
+                                      <span className="font-mono text-[11px] text-[#1DB954]">{activeOffersList.length}</span>
+                                      <span className="hidden sm:inline">অর্ডার শো</span>
+                                    </button>
+
+                                    {/* Live Countdown Badge */}
+                                    <div
+                                      className="flex items-center gap-1.5 px-3 py-1 bg-amber-50 dark:bg-amber-950/40 border border-amber-400/60 text-amber-800 dark:text-amber-300 rounded-full text-xs font-black shrink-0 shadow-xs"
+                                      title={isOfferPaused ? "পজ করা আছে (মাউস সরানো হলে আবার চলবে)" : "অফার গ্রহণের সময়সীমা"}
+                                    >
+                                      <Clock className={`w-3.5 h-3.5 text-amber-600 dark:text-amber-400 ${isOfferPaused ? '' : 'animate-spin'}`} style={{ animationDuration: '4s' }} />
+                                      <span className="font-mono font-black text-xs">
+                                        {offerCountdown}s বাকি
+                                      </span>
+                                    </div>
                                   </div>
                                 </div>
 
-                                {/* Dynamic Smooth Progress Bar */}
-                                <div className="w-full bg-slate-800/90 rounded-full h-1.5 mt-3.5 overflow-hidden">
+                                {/* Main Banner Content */}
+                                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+                                  {/* Left: Cash Credit & Net Earnings */}
+                                  <div className="flex items-center gap-3 shrink-0">
+                                    <div className="px-3.5 py-2 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/60 dark:to-teal-950/40 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 shadow-sm flex items-center gap-2.5">
+                                      <div className="w-9 h-9 rounded-xl bg-[#1DB954]/15 dark:bg-[#1DB954]/25 flex items-center justify-center shrink-0">
+                                        <Banknote className="w-5 h-5 text-[#1DB954] animate-pulse" />
+                                      </div>
+                                      <div>
+                                        <div className="text-base sm:text-lg font-black text-emerald-900 dark:text-emerald-200 font-mono tracking-tight leading-none flex items-center gap-0.5">
+                                          <span>+৳</span>
+                                          <span>{currentOffer.budget.toLocaleString('bn-BD')}</span>
+                                        </div>
+                                        <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-wider mt-0.5">
+                                          ক্যাশ ক্রেডিট
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div className="hidden sm:block text-left pl-1">
+                                      <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
+                                        আপনার আয়:
+                                      </span>
+                                      <span className="text-xs font-black text-[#1DB954] font-mono">
+                                        ৳{sellerPayout.toLocaleString('bn-BD')}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  {/* Middle: Project Title & Deliverables / Deadlines */}
+                                  <div className="min-w-0 flex-1 space-y-1.5">
+                                    <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate" title={currentOffer.title}>
+                                      {currentOffer.title}
+                                    </h4>
+
+                                    <div className="flex items-center gap-2 flex-wrap text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                      <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700">
+                                        ⏱️ {currentOffer.deadline}
+                                      </span>
+                                      <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded-md border border-slate-200 dark:border-slate-700">
+                                        💼 {currentOffer.category}
+                                      </span>
+                                      <span className="px-2 py-0.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 rounded-md border border-emerald-500/20 sm:hidden">
+                                        • আয়: ৳{sellerPayout.toLocaleString('bn-BD')}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  {/* Right: Actions (View Details, Receive Button & Switcher) */}
+                                  <div className="flex items-center justify-between md:justify-end gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-slate-800">
+                                    {/* View Details Button */}
+                                    <button
+                                      type="button"
+                                      onClick={() => setSelectedOfferForModal(currentOffer)}
+                                      className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition cursor-pointer flex items-center gap-1.5 active:scale-95 shrink-0"
+                                      title="অর্ডারের বিবরণী দেখুন"
+                                    >
+                                      <Info className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                                      <span>ভিউ ডিটেইলস</span>
+                                    </button>
+
+                                    {/* Receive Button (রিসিভ করুন) */}
+                                    {isBeingActioned && offerActionType === 'received' ? (
+                                      <button
+                                        disabled
+                                        className="px-4 py-2 bg-emerald-500 text-slate-950 font-black rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-md shadow-emerald-500/30 animate-pulse shrink-0"
+                                      >
+                                        <CheckCircle2 className="w-4 h-4 text-slate-950" />
+                                        <span>রিসিভড!</span>
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleReceiveLiveOffer(currentOffer)}
+                                        className="px-4 py-2 bg-[#1DB954] hover:bg-[#19a34a] text-slate-950 font-black rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-emerald-500/25 active:scale-95 transition cursor-pointer shrink-0"
+                                      >
+                                        <Zap className="w-4 h-4 fill-slate-950 text-slate-950" />
+                                        <span>রিসিভ</span>
+                                        {activeOffersList.length > 0 && (
+                                          <span className="ml-1 px-1.5 py-0.5 bg-slate-950 text-[#1DB954] text-[10px] font-black rounded-full leading-none">
+                                            ({activeOffersList.length})
+                                          </span>
+                                        )}
+                                      </button>
+                                    )}
+
+                                    {/* Multi Offer Switcher */}
+                                    {activeOffersList.length > 1 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setActiveOfferIndex((curr) => (curr + 1) % activeOffersList.length)}
+                                        className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer active:scale-95 shrink-0"
+                                        title="পরবর্তী অফার দেখুন"
+                                      >
+                                        <ChevronRight className="w-4 h-4" />
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {/* Micro Animated Progress Line */}
+                                <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 mt-3 overflow-hidden">
                                   <div
-                                    className="bg-gradient-to-r from-amber-400 via-[#1DB954] to-emerald-400 h-full rounded-full transition-all duration-1000 ease-linear shadow-xs"
+                                    className="bg-gradient-to-r from-teal-400 via-[#1DB954] to-emerald-500 h-full rounded-full transition-all duration-1000 ease-linear"
                                     style={{ width: `${timerPercentage}%` }}
                                   />
                                 </div>
@@ -3316,30 +3974,38 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                             </button>
                           </div>
 
-                          {/* Sound Effect Toggle Button in Profile White Area */}
+                          {/* Premium Sound Effect Toggle 1-Icon Button (Master Audio Control) */}
                           <button
                             type="button"
                             onClick={() => {
                               const nextState = !isToolkitSoundOn;
                               setIsToolkitSoundOn(nextState);
+                              setIsOfferSoundEnabled(nextState);
+                              try {
+                                localStorage.setItem('ptenit_toolkit_sound', String(nextState));
+                                localStorage.setItem('ptenit_offer_sound_enabled', JSON.stringify(nextState));
+                              } catch {}
+                              if (!nextState) {
+                                stopOfferNotificationSound();
+                              }
                               playToolkitSound(nextState ? 'unmute' : 'mute', true);
                             }}
-                            className={`p-2.5 rounded-2xl transition flex items-center gap-1.5 border cursor-pointer active:scale-95 shadow-xs text-xs font-bold ${
+                            className={`relative p-2.5 rounded-2xl transition flex items-center justify-center border cursor-pointer active:scale-90 shadow-xs group ${
                               isToolkitSoundOn
-                                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-[#1DB954] border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100'
-                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:text-slate-900'
+                                ? 'bg-emerald-500/10 dark:bg-emerald-950/40 text-[#1DB954] border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+                                : 'bg-rose-500/10 dark:bg-rose-950/40 text-rose-500 border-rose-300 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-900/50'
                             }`}
-                            title={isToolkitSoundOn ? "সাউন্ড অন (মিউট করতে ক্লিক করুন)" : "সাউন্ড মিউট (অন করতে ক্লিক করুন)"}
+                            title={isToolkitSoundOn ? "সাউন্ড অন আছে (মিউট করতে ক্লিক করুন)" : "সাউন্ড বন্ধ আছে (চালু করতে ক্লিক করুন)"}
                           >
                             {isToolkitSoundOn ? (
                               <>
-                                <Volume2 className="w-4 h-4 text-[#1DB954] animate-pulse" />
-                                <span className="hidden xl:inline text-[11px] font-black">সাউন্ড অন 🔊</span>
+                                <Volume2 className="w-4 h-4 text-[#1DB954] group-hover:scale-110 transition-transform" />
+                                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#1DB954] ring-2 ring-white dark:ring-slate-900 animate-pulse" />
                               </>
                             ) : (
                               <>
-                                <VolumeX className="w-4 h-4 text-slate-400" />
-                                <span className="hidden xl:inline text-[11px] font-bold text-slate-400">মিউট 🔇</span>
+                                <VolumeX className="w-4 h-4 text-rose-500 group-hover:scale-110 transition-transform" />
+                                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900" />
                               </>
                             )}
                           </button>
@@ -3601,26 +4267,81 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                       </div>
                     )}
 
-                    {/* Footer Actions: Receive (Green) vs Reject (Red) */}
-                    <div className="pt-3 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-end gap-3">
-                      <button
-                        type="button"
-                        onClick={() => handleRejectLiveOffer(selectedOfferForModal)}
-                        className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 hover:text-rose-200 border border-rose-500/30 font-bold text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5"
-                      >
-                        <X className="w-4 h-4 text-rose-400" />
-                        <span>বাতিল করুন</span>
-                      </button>
+                    {/* Received status banner inside modal */}
+                    {receivedOfferIds.includes(selectedOfferForModal.id) && (
+                      <div className="p-3.5 bg-emerald-500/15 border border-[#1DB954]/50 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-emerald-300 animate-fadeIn">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 className="w-5 h-5 text-[#1DB954] shrink-0" />
+                          <span className="text-xs sm:text-sm font-black">
+                            🎉 অফারটি সফলভাবে রিসিভ করা হয়েছে! প্রজেক্টটি আপনার ক্লায়েন্ট অর্ডার তালিকায় সক্রিয় আছে।
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedOfferForModal(null);
+                            setSpecialistMainTab('marketplace');
+                            setSellerSubTab('orders');
+                          }}
+                          className="px-3.5 py-1.5 bg-[#1DB954] hover:bg-[#19a34a] text-slate-950 font-black text-xs rounded-xl shadow-md transition cursor-pointer self-end sm:self-auto shrink-0"
+                        >
+                          অর্ডার দেখুন
+                        </button>
+                      </div>
+                    )}
 
-                      <button
-                        type="button"
-                        onClick={() => handleReceiveLiveOffer(selectedOfferForModal)}
-                        className="w-full sm:w-auto px-6 py-2.5 bg-gradient-to-r from-[#1DB954] to-emerald-400 hover:from-emerald-400 hover:to-[#1DB954] text-slate-950 font-black rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#1DB954]/25 hover:scale-105 active:scale-95 transition cursor-pointer"
-                      >
-                        <Zap className="w-4 h-4 fill-slate-950 text-slate-950" />
-                        <span>রিসিভ করুন (৳{selectedOfferForModal.budget.toLocaleString()})</span>
-                      </button>
-                    </div>
+                    {/* Footer Actions: Receive (Green) vs Reject (Red) vs Received State */}
+                    {receivedOfferIds.includes(selectedOfferForModal.id) ? (
+                      <div className="pt-3 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <span className="text-xs sm:text-sm font-black text-emerald-400 flex items-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4 text-[#1DB954]" />
+                          <span>অর্ডার সফলভাবে রিসিভড & অ্যাক্টিভ</span>
+                        </span>
+                        <div className="flex items-center gap-2 w-full sm:w-auto">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedOfferForModal(null)}
+                            className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold transition cursor-pointer"
+                          >
+                            বন্ধ করুন
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedOfferForModal(null);
+                              setSpecialistMainTab('marketplace');
+                              setSellerSubTab('orders');
+                            }}
+                            className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-[#1DB954] hover:bg-[#19a34a] text-slate-950 font-black text-xs sm:text-sm transition cursor-pointer shadow-md"
+                          >
+                            কাজে যান
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="pt-3 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-end gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleRejectLiveOffer(selectedOfferForModal);
+                            setSelectedOfferForModal(null);
+                          }}
+                          className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 hover:text-rose-200 border border-rose-500/30 font-bold text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5"
+                        >
+                          <X className="w-4 h-4 text-rose-400" />
+                          <span>বাতিল করুন</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleReceiveLiveOffer(selectedOfferForModal)}
+                          className="w-full sm:w-auto px-6 py-2.5 bg-gradient-to-r from-[#1DB954] to-emerald-400 hover:from-emerald-400 hover:to-[#1DB954] text-slate-950 font-black rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#1DB954]/25 hover:scale-105 active:scale-95 transition cursor-pointer"
+                        >
+                          <Zap className="w-4 h-4 fill-slate-950 text-slate-950" />
+                          <span>রিসিভ করুন (৳{selectedOfferForModal.budget.toLocaleString()})</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -3706,19 +4427,26 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                                       setIsSeeAllOffersModalOpen(false);
                                       setSelectedOfferForModal(offer);
                                     }}
-                                    className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-white/10"
+                                    className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-white/10 cursor-pointer"
                                   >
                                     বিস্তারিত
                                   </button>
 
-                                  <button
-                                    type="button"
-                                    onClick={() => handleReceiveLiveOffer(offer)}
-                                    className="px-3.5 py-1.5 bg-[#1DB954] hover:bg-[#19a34a] text-slate-950 font-black rounded-xl text-xs flex items-center gap-1 shadow-md cursor-pointer"
-                                  >
-                                    <Zap className="w-3.5 h-3.5 fill-slate-950" />
-                                    <span>রিসিভ</span>
-                                  </button>
+                                  {receivedOfferIds.includes(offer.id) ? (
+                                    <span className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold text-xs border border-emerald-500/30 flex items-center gap-1">
+                                      <CheckCircle2 className="w-3.5 h-3.5 text-[#1DB954]" />
+                                      <span>রিসিভড</span>
+                                    </span>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleReceiveLiveOffer(offer)}
+                                      className="px-3.5 py-1.5 bg-[#1DB954] hover:bg-[#19a34a] text-slate-950 font-black rounded-xl text-xs flex items-center gap-1 shadow-md cursor-pointer"
+                                    >
+                                      <Zap className="w-3.5 h-3.5 fill-slate-950" />
+                                      <span>রিসিভ</span>
+                                    </button>
+                                  )}
                                 </div>
                               </div>
                             </div>
@@ -3774,7 +4502,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                         <span className={`block text-xs sm:text-sm font-bold truncate mt-1 ${
                           specialistMainTab === 'marketplace' ? 'text-slate-950/90 font-black' : 'text-slate-500 dark:text-slate-400'
                         }`}>
-                          ক্লায়েন্ট অর্ডারস (32) • সার্ভিসেস ({sellerGigs.length || 2})
+                          ক্লায়েন্ট অর্ডারস ({marketplaceOrders.length}) • সার্ভিসেস ({sellerGigs.length || 2})
                         </span>
                       </div>
                     </div>
@@ -3963,7 +4691,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
 
             {/* RIGHT MAIN CONTENT AREA */}
             <div className="lg:col-span-2 xl:col-span-3 space-y-6">
-              
+
               {/* SPECIALIST DYNAMIC SUB-TABS STRIP */}
               <div className="bg-slate-900 border border-slate-800 p-4 sm:p-5 rounded-3xl shadow-xl space-y-3 font-bengali text-white animate-fadeIn">
                 {/* Header Info Strip */}
@@ -3994,7 +4722,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                           }`}
                         >
                           <ShoppingBag className="w-4 h-4" />
-                          <span>ক্লায়েন্ট অর্ডারস (32)</span>
+                          <span>ক্লায়েন্ট অর্ডারস ({marketplaceOrders.length})</span>
                         </button>
 
                         <button
@@ -4254,24 +4982,32 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                         onClick={() => {
                           const nextState = !isToolkitSoundOn;
                           setIsToolkitSoundOn(nextState);
+                          setIsOfferSoundEnabled(nextState);
+                          try {
+                            localStorage.setItem('ptenit_toolkit_sound', String(nextState));
+                            localStorage.setItem('ptenit_offer_sound_enabled', JSON.stringify(nextState));
+                          } catch {}
+                          if (!nextState) {
+                            stopOfferNotificationSound();
+                          }
                           playToolkitSound(nextState ? 'unmute' : 'mute', true);
                         }}
-                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border cursor-pointer active:scale-95 shadow-xs ${
+                        className={`relative p-2 sm:px-3 sm:py-2 rounded-xl transition flex items-center justify-center border cursor-pointer active:scale-90 shadow-xs group ${
                           isToolkitSoundOn
-                            ? 'bg-emerald-500/15 text-[#1DB954] border-emerald-500/30 hover:bg-emerald-500/25 font-black'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-300 dark:border-slate-700 hover:text-slate-900 dark:hover:text-slate-200'
+                            ? 'bg-emerald-500/10 dark:bg-emerald-950/40 text-[#1DB954] border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+                            : 'bg-rose-500/10 dark:bg-rose-950/40 text-rose-500 border-rose-300 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-900/50'
                         }`}
-                        title={isToolkitSoundOn ? "সাউন্ড অন (মিউট করতে ক্লিক করুন)" : "সাউন্ড মিউট (অন করতে ক্লিক করুন)"}
+                        title={isToolkitSoundOn ? "সাউন্ড অন আছে (মিউট করতে ক্লিক করুন)" : "সাউন্ড বন্ধ আছে (চালু করতে ক্লিক করুন)"}
                       >
                         {isToolkitSoundOn ? (
                           <>
-                            <Volume2 className="w-4 h-4 text-[#1DB954] animate-pulse" />
-                            <span>সাউন্ড: অন 🔊</span>
+                            <Volume2 className="w-4 h-4 text-[#1DB954] group-hover:scale-110 transition-transform" />
+                            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#1DB954] ring-2 ring-white dark:ring-slate-900 animate-pulse" />
                           </>
                         ) : (
                           <>
-                            <VolumeX className="w-4 h-4 text-slate-400" />
-                            <span>সাউন্ড: মিউট 🔇</span>
+                            <VolumeX className="w-4 h-4 text-rose-500 group-hover:scale-110 transition-transform" />
+                            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900" />
                           </>
                         )}
                       </button>
@@ -4474,6 +5210,326 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                     </div>
                   )}
 
+                  {/* SUBTAB: Active Client Orders Workspace */}
+                  {specialistMainTab === 'marketplace' && sellerSubTab === 'orders' && (
+                    <div id="seller-orders-section" className="space-y-6 animate-fadeIn font-bengali">
+                      {/* Filter Header & Stats */}
+                      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 rounded-xl shadow-xs space-y-3">
+                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 flex-1">
+                            <div>
+                              <h3 className="text-sm sm:text-base lg:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+                                <Package className="w-5 h-5 text-[#1DB954]" />
+                                <span>ক্লায়েন্ট অর্ডারস</span>
+                              </h3>
+                            </div>
+                          </div>
+
+                        </div>
+
+                        {/* Status Filter Tabs - Single Line Layout */}
+                        <div className="grid grid-cols-5 gap-1 sm:gap-2 pt-1">
+                          {(() => {
+                            const pendingOrdersCount = marketplaceOrders.filter(o => o.status === 'pending' || o.status === 'pending_approval').length;
+                            const inProgressCount = marketplaceOrders.filter(o => o.status === 'in_progress').length;
+                            const inReviewCount = marketplaceOrders.filter(o => o.status === 'in_review' || o.status === 'revision_requested').length;
+                            const completedCount = marketplaceOrders.filter(o => o.status === 'completed').length;
+                            const totalCount = marketplaceOrders.length;
+
+                            return [
+                              { id: 'all', label: 'সকল অর্ডার', count: totalCount, icon: Package, color: 'text-[#1DB954]' },
+                              { id: 'pending', label: 'নতুন পেন্ডিং', count: pendingOrdersCount, icon: Clock, color: 'text-amber-500' },
+                              { id: 'in_progress', label: 'চলমান কাজ', count: inProgressCount, icon: Zap, color: 'text-blue-500' },
+                              { id: 'in_review', label: 'রিভিউ অপেক্ষায়', count: inReviewCount, icon: FileText, color: 'text-purple-500' },
+                              { id: 'completed', label: 'সম্পন্ন', count: completedCount, icon: CheckCircle2, color: 'text-emerald-500' },
+                            ].map(tab => {
+                              const isSelected = sellerOrderFilter === tab.id;
+                              const TabIcon = tab.icon;
+                              return (
+                                <button
+                                  key={tab.id}
+                                  onClick={() => setSellerOrderFilter(tab.id as any)}
+                                  className={`py-2 px-1 sm:px-2.5 rounded-xl sm:rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 min-w-0 ${
+                                    isSelected
+                                      ? 'bg-slate-100 dark:bg-slate-800 border-[#1DB954] text-slate-950 dark:text-white shadow-xs font-black ring-1 sm:ring-2 ring-[#1DB954]/30'
+                                      : 'bg-slate-50/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700'
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-center gap-1 max-w-full">
+                                    <TabIcon className={`w-3 h-3 sm:w-4 sm:h-4 shrink-0 ${tab.color}`} />
+                                    <span className="text-[10px] sm:text-xs font-black leading-tight truncate">{tab.label}</span>
+                                  </div>
+                                  <span className={`text-xs sm:text-sm lg:text-base font-black leading-tight ${
+                                    isSelected ? 'text-[#1DB954]' : 'text-slate-800 dark:text-slate-200'
+                                  }`}>
+                                    {tab.count}
+                                  </span>
+                                </button>
+                              );
+                            });
+                          })()}
+                        </div>
+
+                        {/* Filtered Order List */}
+                        {(() => {
+                          const filtered = marketplaceOrders.filter(o => {
+                            if (sellerOrderFilter === 'all') return true;
+                            if (sellerOrderFilter === 'pending') return o.status === 'pending' || o.status === 'pending_approval';
+                            if (sellerOrderFilter === 'in_progress') return o.status === 'in_progress';
+                            if (sellerOrderFilter === 'in_review') return o.status === 'in_review' || o.status === 'revision_requested';
+                            if (sellerOrderFilter === 'completed') return o.status === 'completed';
+                            return true;
+                          });
+
+                          if (filtered.length === 0) {
+                            return (
+                              <div className="p-8 text-center text-slate-400 space-y-2">
+                                <Package className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-700" />
+                                <p className="text-xs font-bold">এই ফিল্টারে কোনো ক্লায়েন্ট অর্ডার পাওয়া যায়নি</p>
+                              </div>
+                            );
+                          }
+
+                          return (
+                            <div className="space-y-4">
+                              {filtered.map(ord => {
+                                const isPendingApproval = ord.status === 'pending_approval';
+                                const isPending = ord.status === 'pending';
+                                const isInProgress = ord.status === 'in_progress';
+                                const isInReview = ord.status === 'in_review' || ord.status === 'revision_requested';
+                                const isCompleted = ord.status === 'completed';
+                                const isExpanded = !!expandedSellerOrders[ord.id];
+
+                                let cardStatusClasses = "border-l-8 border-l-blue-500 bg-gradient-to-r from-blue-500/10 via-slate-50/50 to-white dark:from-blue-950/30 dark:via-slate-900 dark:to-slate-900 border-slate-200 dark:border-slate-800";
+                                let badgeClasses = "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/30";
+                                let statusLabel = "কাজ চলছে";
+                                let StatusIcon = Clock;
+
+                                if (isPendingApproval) {
+                                  cardStatusClasses = "border-l-8 border-l-amber-500 bg-gradient-to-r from-amber-500/15 via-slate-50/50 to-white dark:from-amber-950/40 dark:via-slate-900 dark:to-slate-900 border-amber-500/30 shadow-md";
+                                  badgeClasses = "bg-amber-500 text-slate-950 font-black border-amber-500";
+                                  statusLabel = "📩 নতুন প্রজেক্ট অফার";
+                                  StatusIcon = Clock;
+                                } else if (isPending) {
+                                  cardStatusClasses = "border-l-8 border-l-amber-400 bg-gradient-to-r from-amber-500/10 via-slate-50/50 to-white dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900 border-slate-200 dark:border-slate-800";
+                                  badgeClasses = "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 font-bold";
+                                  statusLabel = "পেন্ডিং প্রজেক্ট (কাজ করুন)";
+                                  StatusIcon = Clock;
+                                } else if (isInReview) {
+                                  cardStatusClasses = "border-l-8 border-l-purple-500 bg-gradient-to-r from-purple-500/10 via-slate-50/50 to-white dark:from-purple-950/30 dark:via-slate-900 dark:to-slate-900 border-slate-200 dark:border-slate-800";
+                                  badgeClasses = "bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/30";
+                                  statusLabel = "ডেলিভারি রিভিউধীন";
+                                  StatusIcon = FileText;
+                                } else if (isCompleted) {
+                                  cardStatusClasses = "border-l-8 border-l-[#1DB954] bg-gradient-to-r from-emerald-500/10 via-slate-50/50 to-white dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 border-slate-200 dark:border-slate-800";
+                                  badgeClasses = "bg-emerald-500/10 text-emerald-700 dark:text-[#1DB954] border-emerald-500/30";
+                                  statusLabel = "সম্পন্ন প্রজেক্ট";
+                                  StatusIcon = ShieldCheck;
+                                } else if (ord.status === 'cancelled') {
+                                  cardStatusClasses = "border-l-8 border-l-rose-500 bg-gradient-to-r from-rose-500/10 via-slate-50/50 to-white dark:from-rose-950/30 dark:via-slate-900 dark:to-slate-900 border-slate-200 dark:border-slate-800";
+                                  badgeClasses = "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30";
+                                  statusLabel = "বাতিলকৃত প্রজেক্ট";
+                                  StatusIcon = ShieldAlert;
+                                }
+
+                                return (
+                                  <div
+                                    key={ord.id}
+                                    className={`border rounded-2xl p-4 sm:p-5 shadow-sm transition-all duration-200 space-y-3.5 hover:shadow-md ${cardStatusClasses}`}
+                                  >
+                                    {/* Top Main Details Bar */}
+                                    <div className="flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
+                                      <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+                                        <span className="px-2.5 py-1 bg-slate-900 text-white dark:bg-slate-800 dark:text-slate-200 font-mono text-xs font-black rounded-lg shrink-0 border border-slate-700 shadow-2xs">
+                                          #{ord.id.slice(-8).toUpperCase()}
+                                        </span>
+                                        <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white truncate max-w-[260px] sm:max-w-[360px]" title={ord.title}>
+                                          {ord.title}
+                                        </h3>
+                                        <span className="hidden sm:inline-block px-3 py-1 bg-[#1DB954]/15 text-[#1DB954] text-xs font-black rounded-full border border-[#1DB954]/30 shrink-0">
+                                          {ord.category}
+                                        </span>
+                                      </div>
+
+                                      <div className="flex items-center gap-3 shrink-0 ml-auto">
+                                        <div className="text-right">
+                                          <span className="text-base sm:text-lg font-black text-[#1DB954] block leading-none">
+                                            ৳{ord.amount.toLocaleString('bn-BD')}
+                                          </span>
+                                          <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block mt-0.5">
+                                            আয়: ৳{ord.sellerPayout ? ord.sellerPayout.toLocaleString('bn-BD') : Math.round(ord.amount * 0.9).toLocaleString('bn-BD')}
+                                          </span>
+                                        </div>
+
+                                        {/* Simple Status Badge */}
+                                        <span className={`px-3 py-1 rounded-full text-xs font-bold border flex items-center gap-1.5 ${badgeClasses}`}>
+                                          <StatusIcon className="w-3.5 h-3.5 shrink-0" />
+                                          <span>{statusLabel}</span>
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    {/* Progress Bar, Order Time & Buyer Info Row */}
+                                    <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-200/80 dark:border-slate-800/80 text-sm flex-wrap sm:flex-nowrap">
+                                      <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-wrap sm:flex-nowrap">
+                                        {/* Buyer Avatar & Name */}
+                                        <div className="flex items-center gap-2 shrink-0">
+                                          <div className="w-7 h-7 rounded-full bg-slate-900 text-white dark:bg-slate-800 flex items-center justify-center font-bold text-xs shrink-0 border-2 border-[#1DB954]">
+                                            <User className="w-4 h-4 text-[#1DB954]" />
+                                          </div>
+                                          <div className="min-w-0">
+                                            <span className="text-[10px] text-slate-400 font-bold block leading-none">বায়ার</span>
+                                            <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate max-w-[120px]">
+                                              {ord.buyerName}
+                                            </span>
+                                          </div>
+                                        </div>
+
+                                        {/* Clean Simple Order Time */}
+                                        <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold shrink-0 flex items-center gap-1.5 px-1 py-0.5">
+                                          <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                          <span>{getTimeAgoBengali(ord.createdAt)}</span>
+                                        </span>
+                                      </div>
+
+                                      {/* Action Buttons for Seller: Green Message, Red Details, Primary Action */}
+                                      <div className="flex items-center gap-2 shrink-0 ml-auto">
+                                        {/* Buyer Chat Button (Vibrant Green - সবুজ) with dynamic unread count */}
+                                        {(() => {
+                                          const unreadCount = ord.unreadMessageCount !== undefined ? ord.unreadMessageCount : (ord.status === 'in_progress' ? 2 : ord.status === 'pending' ? 3 : 0);
+                                          return (
+                                            <button
+                                              onClick={() => openChatWindow({
+                                                id: `chat-order-${ord.id}`,
+                                                orderId: ord.id,
+                                                senderName: ord.buyerName,
+                                                senderRole: 'customer',
+                                                initialMessage: `আসসালামু আলাইকুম ${ord.buyerName}! প্রজেক্ট #${ord.id.slice(-6)} ("${ord.title}") নিয়ে কথা বলার জন্য আপনাকে মেসেজ পাঠাচ্ছি।`
+                                              })}
+                                              className="relative px-3.5 py-1.5 bg-[#1DB954] hover:bg-[#19a34a] text-slate-950 font-black text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95"
+                                              title="বায়ারকে মেসেজ দিন"
+                                            >
+                                              <div className="relative">
+                                                <MessageCircle className="w-4 h-4 text-slate-950" />
+                                                {unreadCount > 0 && (
+                                                  <span className="absolute -top-1 -right-1 w-2 h-2 bg-rose-500 rounded-full animate-ping" />
+                                                )}
+                                              </div>
+                                              <span>মেসেজ</span>
+                                              {unreadCount > 0 && (
+                                                <span className="ml-0.5 px-1.5 py-0.5 bg-rose-600 text-white text-[11px] font-black rounded-full shadow-2xs leading-none flex items-center justify-center min-w-[18px]">
+                                                  {unreadCount}
+                                                </span>
+                                              )}
+                                            </button>
+                                          );
+                                        })()}
+
+                                        {/* Primary Action Button depending on status */}
+                                        {isPendingApproval && (
+                                          <button
+                                            onClick={() => {
+                                              stopOfferNotificationSound();
+                                              updateMarketplaceOrderStatus(ord.id, 'in_progress', 'অর্ডার রিসিভ করা হয়েছে এবং কাজ শুরু করা হয়েছে।');
+                                              updateMarketplaceOrder(ord.id, { unreadMessageCount: 3 });
+                                            }}
+                                            className="px-3.5 py-1.5 bg-gradient-to-r from-[#1DB954] to-emerald-600 hover:from-emerald-500 hover:to-teal-500 text-slate-950 font-black text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95"
+                                          >
+                                            <CheckCircle2 className="w-4 h-4 text-slate-950" />
+                                            <span>রিসিভ করুন</span>
+                                          </button>
+                                        )}
+
+                                        {isPending && (
+                                          <button
+                                            onClick={() => {
+                                              stopOfferNotificationSound();
+                                              updateMarketplaceOrderStatus(ord.id, 'in_progress', 'কাজ শুরু করা হয়েছে।');
+                                            }}
+                                            className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95"
+                                          >
+                                            <Play className="w-4 h-4 fill-slate-950 text-slate-950" />
+                                            <span>কাজ করুন</span>
+                                          </button>
+                                        )}
+
+                                        {isInProgress && (
+                                          <button
+                                            onClick={() => {
+                                              setDeliveringOrder(ord);
+                                              setDeliveryNote(`প্রিয় ${ord.buyerName}, আপনার প্রজেক্টটি সম্পূর্ণ করেছি। অনুগ্রহ করে ফাইল রিভিও করুন।`);
+                                              setDeliveryFileUrl(`https://github.com/example/project-${ord.id}.zip`);
+                                              setDeliveryFileName(`project-release-${ord.id}.zip`);
+                                            }}
+                                            className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+                                          >
+                                            <UploadCloud className="w-4 h-4 text-white" />
+                                            <span>ফাইনাল ডেলিভারি</span>
+                                          </button>
+                                        )}
+
+                                        {isInReview && (
+                                          <button
+                                            onClick={() => {
+                                              setDeliveringOrder(ord);
+                                              setDeliveryNote(ord.deliveryNote || '');
+                                              setDeliveryFileUrl(ord.deliveryFileUrl || '');
+                                              setDeliveryFileName(ord.deliveryFileName || 'delivered-file.zip');
+                                            }}
+                                            className="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-black text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+                                          >
+                                            <Eye className="w-4 h-4 text-white" />
+                                            <span>ডেলিভারি দেখুন</span>
+                                          </button>
+                                        )}
+
+                                        {/* Expand Toggle Button (Red - লাল) */}
+                                        <button
+                                          onClick={() => setExpandedSellerOrders(prev => ({ ...prev, [ord.id]: !prev[ord.id] }))}
+                                          className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-black text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+                                        >
+                                          <span>{isExpanded ? 'সংক্ষেপ' : 'বিস্তারিত'}</span>
+                                          {isExpanded ? <ChevronUp className="w-4 h-4 text-white" /> : <ChevronDown className="w-4 h-4 text-white" />}
+                                        </button>
+                                      </div>
+                                    </div>
+
+                                    {/* Expandable Seller Details Section */}
+                                    {isExpanded && (
+                                      <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3 animate-fadeIn text-xs sm:text-sm">
+                                        <div className="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+                                          <h4 className="font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                                            <FileText className="w-4 h-4 text-[#1DB954]" />
+                                            <span>বায়ারের রিকোয়ারমেন্ট & প্রজেক্ট নোট:</span>
+                                          </h4>
+                                          <p className="text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
+                                            {ord.requirements || "বায়ার থেকে প্রাপ্ত নির্দিষ্ট প্রয়োজনীয় নির্দেশনা অনুযায়ী ডেভেলপমেন্ট সম্পন্ন করা হচ্ছে।"}
+                                          </p>
+                                        </div>
+
+                                        {ord.deliveryNote && (
+                                          <div className="bg-emerald-50 dark:bg-emerald-950/30 p-3.5 rounded-xl border border-emerald-500/30 space-y-1.5">
+                                            <h4 className="font-black text-emerald-800 dark:text-emerald-400 flex items-center gap-1.5">
+                                              <CheckCircle2 className="w-4 h-4 text-[#1DB954]" />
+                                              <span>আপনার প্রেরিত ডেলিভারি বার্তা:</span>
+                                            </h4>
+                                            <p className="text-emerald-900 dark:text-emerald-200 font-medium">
+                                              {ord.deliveryNote}
+                                            </p>
+                                          </div>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    </div>
+                  )}
+
                   {/* SUBTAB 1: Active Uploaded Orders */}
                   {specialistMainTab === 'marketplace' && sellerSubTab === 'gigs' && (
                     <div className="space-y-4">
@@ -4652,420 +5708,6 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                           ))}
                         </div>
                       )}
-                    </div>
-                  )}
-
-                  {/* SUBTAB 2: Active Client Orders Workspace */}
-                  {specialistMainTab === 'marketplace' && sellerSubTab === 'orders' && (
-                    <div id="seller-orders-section" className="space-y-6 animate-fadeIn font-bengali">
-                      {/* Filter Header & Stats */}
-                      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 rounded-xl shadow-xs space-y-3">
-                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 border-b border-slate-100 dark:border-slate-800 pb-2.5">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 flex-1">
-                            <div>
-                              <h3 className="text-sm sm:text-base lg:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                                <Package className="w-5 h-5 text-[#1DB954]" />
-                                <span>ক্লায়েন্ট অর্ডারস ও অ্যাডমিন অফারস</span>
-                              </h3>
-                            </div>
-                          </div>
-
-                        </div>
-
-                        {/* Status Filter Tabs - Single Line Layout */}
-                        <div className="grid grid-cols-5 gap-1 sm:gap-2 pt-1">
-                          {(() => {
-                            const pendingOrdersCount = marketplaceOrders.filter(o => o.status === 'pending' || o.status === 'pending_approval').length + offeredCourses.length;
-                            const inProgressCount = marketplaceOrders.filter(o => o.status === 'in_progress').length;
-                            const inReviewCount = marketplaceOrders.filter(o => o.status === 'in_review' || o.status === 'revision_requested').length;
-                            const completedCount = marketplaceOrders.filter(o => o.status === 'completed').length;
-                            const totalCount = marketplaceOrders.length + offeredCourses.length;
-
-                            return [
-                              { id: 'all', label: 'সকল অর্ডার', count: totalCount, icon: Package, color: 'text-[#1DB954]' },
-                              { id: 'pending', label: 'নতুন পেন্ডিং', count: pendingOrdersCount, icon: Clock, color: 'text-amber-500' },
-                              { id: 'in_progress', label: 'চলমান কাজ', count: inProgressCount, icon: Zap, color: 'text-blue-500' },
-                              { id: 'in_review', label: 'রিভিউ অপেক্ষায়', count: inReviewCount, icon: FileText, color: 'text-purple-500' },
-                              { id: 'completed', label: 'সম্পন্ন', count: completedCount, icon: CheckCircle2, color: 'text-emerald-500' },
-                            ].map(tab => {
-                              const isSelected = sellerOrderFilter === tab.id;
-                              const TabIcon = tab.icon;
-                              return (
-                                <button
-                                  key={tab.id}
-                                  onClick={() => setSellerOrderFilter(tab.id as any)}
-                                  className={`py-2 px-1 sm:px-2.5 rounded-xl sm:rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 min-w-0 ${
-                                    isSelected
-                                      ? 'bg-slate-100 dark:bg-slate-800 border-[#1DB954] text-slate-950 dark:text-white shadow-xs font-black ring-1 sm:ring-2 ring-[#1DB954]/30'
-                                      : 'bg-slate-50/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700'
-                                  }`}
-                                >
-                                  <div className="flex items-center justify-center gap-1 max-w-full">
-                                    <TabIcon className={`w-3 h-3 sm:w-4 sm:h-4 shrink-0 ${tab.color}`} />
-                                    <span className="text-[10px] sm:text-xs font-black leading-tight truncate">{tab.label}</span>
-                                  </div>
-                                  <span className={`text-xs sm:text-sm lg:text-base font-black leading-tight ${
-                                    isSelected ? 'text-[#1DB954]' : 'text-slate-800 dark:text-slate-200'
-                                  }`}>
-                                    {tab.count}
-                                  </span>
-                                </button>
-                              );
-                            });
-                          })()}
-                        </div>
-
-                        {/* Filtered Order List */}
-                        {(() => {
-                          const showCourseOffers = offeredCourses.length > 0 && (sellerOrderFilter === 'all' || sellerOrderFilter === 'pending');
-                          
-                          const filtered = marketplaceOrders.filter(o => {
-                            if (sellerOrderFilter === 'all') return true;
-                            if (sellerOrderFilter === 'pending') return o.status === 'pending' || o.status === 'pending_approval';
-                            if (sellerOrderFilter === 'in_progress') return o.status === 'in_progress';
-                            if (sellerOrderFilter === 'in_review') return o.status === 'in_review' || o.status === 'revision_requested';
-                            if (sellerOrderFilter === 'completed') return o.status === 'completed';
-                            return true;
-                          });
-
-                          if (!showCourseOffers && filtered.length === 0) {
-                            return (
-                              <div className="p-8 text-center text-slate-400 space-y-2">
-                                <Package className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-700" />
-                                <p className="text-xs font-bold">এই ফিল্টারে কোনো প্রজেক্ট অর্ডার বা অফার পাওয়া যায়নি</p>
-                              </div>
-                            );
-                          }
-
-                          return (
-                            <div className="space-y-4">
-                              {/* ADMIN COURSE OFFERS CARD SECTION (Unified in same orders place) */}
-                              {showCourseOffers && (
-                                <div className="bg-gradient-to-r from-amber-500/15 via-slate-900/90 to-amber-950/30 border-2 border-amber-500/50 rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-xl space-y-4 font-bengali">
-                                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pb-3 border-b border-amber-500/30">
-                                    <div className="flex items-center gap-2.5">
-                                      <span className="w-3 h-3 rounded-full bg-amber-400 animate-ping shrink-0" />
-                                      <div>
-                                        <h3 className="text-sm sm:text-base font-black text-amber-300 flex items-center gap-2">
-                                          <span>📩 মেইন এডমিন থেকে প্রাপ্ত কোর্স অফারসমূহ</span>
-                                          <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 font-black text-xs">
-                                            {offeredCourses.length}টি অফার অপেক্ষমাণ
-                                          </span>
-                                        </h3>
-                                        <p className="text-[11px] text-slate-300 mt-0.5">
-                                          এডমিন কর্তৃক নির্ধারিত কোর্স অফার রিভিউ করে সরাসরি রিসিভ করুন এবং ক্লাস শুরু করুন।
-                                        </p>
-                                      </div>
-                                    </div>
-                                    <span className="text-[10px] font-bold px-2.5 py-1 bg-amber-500/20 text-amber-300 rounded-full border border-amber-500/40 shrink-0">
-                                      ইনস্ট্যান্ট রিসিভ সুবিধাযুক্ত
-                                    </span>
-                                  </div>
-
-                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                                    {offeredCourses.map(course => (
-                                      <div
-                                        key={course.id}
-                                        className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-amber-500/40 shadow-md flex flex-col justify-between space-y-3 hover:border-amber-400 transition"
-                                      >
-                                        <div className="space-y-2.5">
-                                          <div className="flex items-start gap-3">
-                                            <img
-                                              src={course.thumbnail}
-                                              alt={course.title}
-                                              className="w-14 h-14 rounded-xl object-cover shrink-0 border border-slate-700 shadow-xs"
-                                            />
-                                            <div className="min-w-0 flex-1 space-y-1">
-                                              <div className="flex items-center gap-1.5 flex-wrap">
-                                                <span className="text-[10px] font-black px-2 py-0.5 rounded bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30">
-                                                  {course.level === 'basic' ? '🟢 বেসিক লেভেল' : course.level === 'advanced' ? '⚡ এডভান্সড লেভেল' : course.level === 'professional' ? '🎓 প্রফেশনাল' : '📘 কোর্স অফার'}
-                                                </span>
-                                                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                                                  {course.category}
-                                                </span>
-                                              </div>
-                                              <h4 className="font-black text-xs sm:text-sm text-slate-900 dark:text-white leading-snug line-clamp-2">
-                                                {course.title}
-                                              </h4>
-                                            </div>
-                                          </div>
-
-                                          <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                                            {course.description}
-                                          </p>
-
-                                          {/* Offer Targets & Commission */}
-                                          <div className="grid grid-cols-3 gap-1.5 p-2 bg-amber-500/5 dark:bg-amber-950/20 rounded-xl border border-amber-500/20 text-center">
-                                            <div>
-                                              <span className="text-[9px] text-slate-400 block font-bold">মডিউল টার্গেট</span>
-                                              <span className="font-extrabold text-xs text-slate-800 dark:text-slate-200">
-                                                {course.targetModules || 4}টি
-                                              </span>
-                                            </div>
-                                            <div>
-                                              <span className="text-[9px] text-slate-400 block font-bold">ক্লাস টার্গেট</span>
-                                              <span className="font-extrabold text-xs text-slate-800 dark:text-slate-200">
-                                                {course.targetLessons || 16}টি
-                                              </span>
-                                            </div>
-                                            <div>
-                                              <span className="text-[9px] text-slate-400 block font-bold">শিক্ষক কমিশন</span>
-                                              <span className="font-black text-xs text-emerald-600 dark:text-[#1DB954]">
-                                                {course.teacherCommissionRate || 35}% ফি
-                                              </span>
-                                            </div>
-                                          </div>
-                                        </div>
-
-                                        {/* Actions: Receive / Decline */}
-                                        <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                                          <button
-                                            onClick={() => {
-                                              stopOfferNotificationSound();
-                                              acceptCourseOffer(course.id, currentUser?.id, currentUser?.name);
-                                              setSwitchSuccessMsg(`🎉 '${course.title}' কোর্স অফারটি সফলভাবে রিসিভ করা হয়েছে! মেন্টর সার্ভিস অ্যাক্টিভ করা হয়েছে।`);
-                                              setTimeout(() => setSwitchSuccessMsg(''), 5000);
-                                            }}
-                                            className="flex-1 py-2 px-3 bg-gradient-to-r from-[#1DB954] to-emerald-600 hover:from-emerald-500 hover:to-teal-500 text-slate-950 dark:text-white font-black text-xs rounded-xl shadow transition flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
-                                          >
-                                            <CheckCircle2 className="w-3.5 h-3.5" />
-                                            <span>রিসিভ করুন</span>
-                                          </button>
-                                          <button
-                                            onClick={() => {
-                                              stopOfferNotificationSound();
-                                              declineCourseOffer(course.id);
-                                            }}
-                                            className="py-2 px-3 bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/20 text-slate-600 dark:text-slate-300 hover:text-rose-500 font-bold text-xs rounded-xl transition border border-slate-200 dark:border-slate-700 cursor-pointer flex items-center gap-1 active:scale-95"
-                                          >
-                                            <X className="w-3.5 h-3.5" />
-                                            <span>প্রত্যাখ্যান</span>
-                                          </button>
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              )}
-                              {filtered.map(ord => {
-                                const isPendingApproval = ord.status === 'pending_approval';
-                                const isPending = ord.status === 'pending';
-                                const isInProgress = ord.status === 'in_progress';
-                                const isInReview = ord.status === 'in_review' || ord.status === 'revision_requested';
-                                const isCompleted = ord.status === 'completed';
-                                const isExpanded = !!expandedSellerOrders[ord.id];
-
-                                let cardStatusClasses = "border-l-8 border-l-blue-500 bg-gradient-to-r from-blue-500/10 via-slate-50/50 to-white dark:from-blue-950/30 dark:via-slate-900 dark:to-slate-900 border-slate-200 dark:border-slate-800";
-                                let badgeClasses = "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/30";
-                                let statusLabel = "কাজ চলছে";
-                                let StatusIcon = Clock;
-
-                                if (isPendingApproval) {
-                                  cardStatusClasses = "border-l-8 border-l-amber-500 bg-gradient-to-r from-amber-500/15 via-slate-50/50 to-white dark:from-amber-950/40 dark:via-slate-900 dark:to-slate-900 border-amber-500/30 shadow-md";
-                                  badgeClasses = "bg-amber-500 text-slate-950 font-black border-amber-500";
-                                  statusLabel = "📩 নতুন প্রজেক্ট অফার";
-                                  StatusIcon = Clock;
-                                } else if (isPending) {
-                                  cardStatusClasses = "border-l-8 border-l-amber-400 bg-gradient-to-r from-amber-500/10 via-slate-50/50 to-white dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900 border-slate-200 dark:border-slate-800";
-                                  badgeClasses = "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 font-bold";
-                                  statusLabel = "পেন্ডিং প্রজেক্ট (কাজ করুন)";
-                                  StatusIcon = Clock;
-                                } else if (isInReview) {
-                                  cardStatusClasses = "border-l-8 border-l-purple-500 bg-gradient-to-r from-purple-500/10 via-slate-50/50 to-white dark:from-purple-950/30 dark:via-slate-900 dark:to-slate-900 border-slate-200 dark:border-slate-800";
-                                  badgeClasses = "bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/30";
-                                  statusLabel = "ডেলিভারি রিভিউধীন";
-                                  StatusIcon = FileText;
-                                } else if (isCompleted) {
-                                  cardStatusClasses = "border-l-8 border-l-[#1DB954] bg-gradient-to-r from-emerald-500/10 via-slate-50/50 to-white dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 border-slate-200 dark:border-slate-800";
-                                  badgeClasses = "bg-emerald-500/10 text-emerald-700 dark:text-[#1DB954] border-emerald-500/30";
-                                  statusLabel = "সম্পন্ন প্রজেক্ট";
-                                  StatusIcon = ShieldCheck;
-                                } else if (ord.status === 'cancelled') {
-                                  cardStatusClasses = "border-l-8 border-l-rose-500 bg-gradient-to-r from-rose-500/10 via-slate-50/50 to-white dark:from-rose-950/30 dark:via-slate-900 dark:to-slate-900 border-slate-200 dark:border-slate-800";
-                                  badgeClasses = "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30";
-                                  statusLabel = "বাতিলকৃত প্রজেক্ট";
-                                  StatusIcon = ShieldAlert;
-                                }
-
-                                return (
-                                  <div
-                                    key={ord.id}
-                                    className={`border rounded-2xl p-4 sm:p-5 shadow-sm transition-all duration-200 space-y-3.5 hover:shadow-md ${cardStatusClasses}`}
-                                  >
-                                    {/* Top Main Details Bar */}
-                                    <div className="flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
-                                      <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
-                                        <span className="px-2.5 py-1 bg-slate-900 text-white dark:bg-slate-800 dark:text-slate-200 font-mono text-xs font-black rounded-lg shrink-0 border border-slate-700 shadow-2xs">
-                                          #{ord.id.slice(-8).toUpperCase()}
-                                        </span>
-                                        <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white truncate max-w-[260px] sm:max-w-[360px]" title={ord.title}>
-                                          {ord.title}
-                                        </h3>
-                                        <span className="hidden sm:inline-block px-3 py-1 bg-[#1DB954]/15 text-[#1DB954] text-xs font-black rounded-full border border-[#1DB954]/30 shrink-0">
-                                          {ord.category}
-                                        </span>
-                                      </div>
-
-                                      <div className="flex items-center gap-3 shrink-0 ml-auto">
-                                        <div className="text-right">
-                                          <span className="text-base sm:text-lg font-black text-[#1DB954] block leading-none">
-                                            ৳{ord.amount.toLocaleString('bn-BD')}
-                                          </span>
-                                          <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block mt-0.5">
-                                            আয়: ৳{ord.sellerPayout ? ord.sellerPayout.toLocaleString('bn-BD') : Math.round(ord.amount * 0.9).toLocaleString('bn-BD')}
-                                          </span>
-                                        </div>
-
-                                        {/* Simple Status Badge */}
-                                        <span className={`px-3 py-1 rounded-full text-xs font-bold border flex items-center gap-1.5 ${badgeClasses}`}>
-                                          <StatusIcon className="w-3.5 h-3.5 shrink-0" />
-                                          <span>{statusLabel}</span>
-                                        </span>
-                                      </div>
-                                    </div>
-
-                                    {/* Progress Bar, Order Time & Buyer Info Row */}
-                                    <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-200/80 dark:border-slate-800/80 text-sm flex-wrap sm:flex-nowrap">
-                                      <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-wrap sm:flex-nowrap">
-                                        {/* Buyer Avatar & Name */}
-                                        <div className="flex items-center gap-2 shrink-0">
-                                          <div className="w-7 h-7 rounded-full bg-slate-900 text-white dark:bg-slate-800 flex items-center justify-center font-bold text-xs shrink-0 border-2 border-[#1DB954]">
-                                            <User className="w-4 h-4 text-[#1DB954]" />
-                                          </div>
-                                          <div className="min-w-0">
-                                            <span className="text-[10px] text-slate-400 font-bold block leading-none">বায়ার</span>
-                                            <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate max-w-[120px]">
-                                              {ord.buyerName}
-                                            </span>
-                                          </div>
-                                        </div>
-
-                                        {/* Clean Simple Order Time */}
-                                        <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold shrink-0 flex items-center gap-1.5 px-1 py-0.5">
-                                          <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                          <span>{getTimeAgoBengali(ord.createdAt)}</span>
-                                        </span>
-                                      </div>
-
-                                      {/* Action Buttons for Seller: Green Message, Red Details, Primary Action */}
-                                      <div className="flex items-center gap-2 shrink-0 ml-auto">
-                                        {/* Buyer Chat Button (Vibrant Green - সবুজ) */}
-                                        <button
-                                          onClick={() => openChatWindow({
-                                            senderName: ord.buyerName,
-                                            senderRole: 'customer',
-                                            initialMessage: `আসসালামু আলাইকুম ${ord.buyerName}! প্রজেক্ট #${ord.id.slice(-6)} ("${ord.title}") নিয়ে কথা বলার জন্য আপনাকে মেসেজ পাঠাচ্ছি।`
-                                          })}
-                                          className="px-3.5 py-1.5 bg-[#1DB954] hover:bg-[#19a34a] text-slate-950 font-black text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm"
-                                          title="বায়ারকে মেসেজ দিন"
-                                        >
-                                          <MessageCircle className="w-4 h-4 text-slate-950" />
-                                          <span>মেসেজ</span>
-                                        </button>
-
-                                        {/* Primary Action Button depending on status */}
-                                        {isPendingApproval && (
-                                          <button
-                                            onClick={() => {
-                                              stopOfferNotificationSound();
-                                              updateMarketplaceOrderStatus(ord.id, 'pending', 'অর্ডার রিসিভ করা হয়েছে এবং নতুন পেন্ডিং লিস্টে যুক্ত করা হয়েছে।');
-                                              setSellerOrderFilter('pending');
-                                            }}
-                                            className="px-3.5 py-1.5 bg-gradient-to-r from-[#1DB954] to-emerald-600 hover:from-emerald-500 hover:to-teal-500 text-slate-950 font-black text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95"
-                                          >
-                                            <CheckCircle2 className="w-4 h-4 text-slate-950" />
-                                            <span>রিসিভ করুন</span>
-                                          </button>
-                                        )}
-
-                                        {isPending && (
-                                          <button
-                                            onClick={() => {
-                                              stopOfferNotificationSound();
-                                              updateMarketplaceOrderStatus(ord.id, 'in_progress', 'কাজ শুরু করা হয়েছে।');
-                                              setSellerOrderFilter('in_progress');
-                                            }}
-                                            className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95"
-                                          >
-                                            <Play className="w-4 h-4 fill-slate-950 text-slate-950" />
-                                            <span>কাজ করুন</span>
-                                          </button>
-                                        )}
-
-                                        {isInProgress && (
-                                          <button
-                                            onClick={() => {
-                                              setDeliveringOrder(ord);
-                                              setDeliveryNote(`প্রিয় ${ord.buyerName}, আপনার প্রজেক্টটি সম্পূর্ণ করেছি। অনুগ্রহ করে ফাইল রিভিও করুন।`);
-                                              setDeliveryFileUrl(`https://github.com/example/project-${ord.id}.zip`);
-                                              setDeliveryFileName(`project-release-${ord.id}.zip`);
-                                            }}
-                                            className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm"
-                                          >
-                                            <UploadCloud className="w-4 h-4 text-white" />
-                                            <span>ফাইনাল ডেলিভারি</span>
-                                          </button>
-                                        )}
-
-                                        {isInReview && (
-                                          <button
-                                            onClick={() => {
-                                              setDeliveringOrder(ord);
-                                              setDeliveryNote(ord.deliveryNote || '');
-                                              setDeliveryFileUrl(ord.deliveryFileUrl || '');
-                                              setDeliveryFileName(ord.deliveryFileName || 'delivered-file.zip');
-                                            }}
-                                            className="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-black text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm"
-                                          >
-                                            <Eye className="w-4 h-4 text-white" />
-                                            <span>ডেলিভারি দেখুন</span>
-                                          </button>
-                                        )}
-
-                                        {/* Expand Toggle Button (Red - লাল) */}
-                                        <button
-                                          onClick={() => setExpandedSellerOrders(prev => ({ ...prev, [ord.id]: !prev[ord.id] }))}
-                                          className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-black text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm"
-                                        >
-                                          <span>{isExpanded ? 'সংক্ষেপ' : 'বিস্তারিত'}</span>
-                                          {isExpanded ? <ChevronUp className="w-4 h-4 text-white" /> : <ChevronDown className="w-4 h-4 text-white" />}
-                                        </button>
-                                      </div>
-                                    </div>
-
-                                    {/* Expandable Seller Details Section */}
-                                    {isExpanded && (
-                                      <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3 animate-fadeIn text-xs sm:text-sm">
-                                        <div className="bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
-                                          <h4 className="font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                                            <FileText className="w-4 h-4 text-[#1DB954]" />
-                                            <span>বায়ারের রিকোয়ারমেন্ট & প্রজেক্ট নোট:</span>
-                                          </h4>
-                                          <p className="text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
-                                            {ord.requirements || "বায়ার থেকে প্রাপ্ত নির্দিষ্ট প্রয়োজনীয় নির্দেশনা অনুযায়ী ডেভেলপমেন্ট সম্পন্ন করা হচ্ছে।"}
-                                          </p>
-                                        </div>
-
-                                        {ord.deliveryNote && (
-                                          <div className="bg-emerald-50 dark:bg-emerald-950/30 p-3.5 rounded-xl border border-emerald-500/30 space-y-1.5">
-                                            <h4 className="font-black text-emerald-800 dark:text-emerald-400 flex items-center gap-1.5">
-                                              <CheckCircle2 className="w-4 h-4 text-[#1DB954]" />
-                                              <span>আপনার প্রেরিত ডেলিভারি বার্তা:</span>
-                                            </h4>
-                                            <p className="text-emerald-900 dark:text-emerald-200 font-medium">
-                                              {ord.deliveryNote}
-                                            </p>
-                                          </div>
-                                        )}
-                                      </div>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          );
-                        })()}
-                      </div>
                     </div>
                   )}
 
@@ -5830,58 +6472,58 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
           {/* CATALOG SECTION (HERO + RECOMMENDATIONS + PRO SERVICES + SUBTABS) - ONLY IN MARKETPLACE BROWSE MODE */}
           {(activeSubTab === 'gigs' || activeSubTab === 'ptenit-services' || activeSubTab === 'courses' || activeSubTab === 'jobs') && (
             <div className="space-y-10">
-              {/* WELCOME BACK USER HERO BANNER */}
-              <div className="space-y-4">
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+              {/* WELCOME BACK USER HERO BANNER (COMPACT SIZING AS REQUESTED) */}
+              <div className="space-y-2.5">
+                <h1 className="text-sm sm:text-base md:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
                   Welcome back, <span className="text-[#1DB954]">{currentUser?.name || 'Mds Kazi Sohag'}</span>
                 </h1>
 
-                {/* TWO RECOMMENDED ACTION CARDS */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* TWO RECOMMENDED ACTION CARDS - COMPACT TYPOGRAPHY */}
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
                   
                   {/* CARD 1: POST A PROJECT BRIEF */}
-                  <div className="p-5 bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between gap-4 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition">
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-[#1DB954]/10 dark:bg-[#1DB954]/20 text-[#1DB954] flex items-center justify-center shrink-0">
-                        <FileText className="w-5 h-5" />
+                  <div className="p-2.5 sm:p-3.5 bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition">
+                    <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                      <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-[#1DB954]/10 dark:bg-[#1DB954]/20 text-[#1DB954] flex items-center justify-center shrink-0">
+                        <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                       </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-slate-900 dark:text-white">Post a project brief</h3>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">Get tailored offers for your needs.</p>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-[11px] sm:text-xs font-bold text-slate-900 dark:text-white leading-tight truncate">Post project brief</h3>
+                        <p className="text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 truncate">Get tailored offers.</p>
                       </div>
                     </div>
                     <button
-                      onClick={() => setIsCreateGigModalOpen(true)}
-                      className="px-4 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-[#1DB954] dark:hover:border-[#1DB954] text-slate-800 dark:text-slate-200 text-xs font-bold rounded-lg transition cursor-pointer whitespace-nowrap"
+                      onClick={() => setIsPostProjectModalOpen(true)}
+                      className="w-full sm:w-auto px-2 py-0.5 sm:px-3 sm:py-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-[#1DB954] dark:hover:border-[#1DB954] text-slate-800 dark:text-slate-200 text-[9px] sm:text-[11px] font-bold rounded-md transition cursor-pointer whitespace-nowrap text-center shadow-2xs"
                     >
                       Get started
                     </button>
                   </div>
 
                   {/* CARD 2: TAILOR PTENit TO YOUR NEEDS */}
-                  <div className="p-5 bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between gap-4 shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition">
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
-                        <SlidersHorizontal className="w-5 h-5" />
+                  <div className="p-2.5 sm:p-3.5 bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition">
+                    <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                      <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
+                        <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                       </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-slate-900 dark:text-white">Tailor PTENit to your needs</h3>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">Add info to get better recommendations.</p>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-[11px] sm:text-xs font-bold text-slate-900 dark:text-white leading-tight truncate">Tailor to needs</h3>
+                        <p className="text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 truncate">Better recommendations.</p>
                       </div>
                     </div>
                     <button
                       onClick={() => setIsEditProfileModalOpen(true)}
-                      className="px-4 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-[#1DB954] dark:hover:border-[#1DB954] text-slate-800 dark:text-slate-200 text-xs font-bold rounded-lg transition cursor-pointer whitespace-nowrap"
+                      className="w-full sm:w-auto px-2 py-0.5 sm:px-3 sm:py-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-[#1DB954] dark:hover:border-[#1DB954] text-slate-800 dark:text-slate-200 text-[9px] sm:text-[11px] font-bold rounded-md transition cursor-pointer whitespace-nowrap text-center shadow-2xs"
                     >
-                      Add your info
+                      Add info
                     </button>
                   </div>
 
                 </div>
               </div>
 
-              {/* SECTION 1: BASED ON WHAT YOU MIGHT BE LOOKING FOR */}
-              <div className="space-y-4">
+              {/* SECTION 1: BASED ON WHAT YOU MIGHT BE LOOKING FOR (HIDDEN ON MOBILE PHONES) */}
+              <div className="hidden md:block space-y-4">
                 <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                   Based on what you might be looking for
                 </h2>
@@ -5919,7 +6561,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                   </div>
 
                   {/* Right Column: Gig Cards Horizontal Grid */}
-                  <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                  <div className="lg:col-span-4 grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5">
                     {filteredGigs.slice(0, 4).map(gig => (
                       <GigCard
                         key={gig.id}
@@ -5942,18 +6584,18 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
               {/* SECTION 2: GIGS YOU MAY LIKE */}
               <div className="space-y-4 font-bengali">
                 <div className="flex justify-between items-center">
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
+                  <h2 className="text-base sm:text-xl md:text-2xl font-extrabold text-slate-900 dark:text-white">
                     আপনার পছন্দ হতে পারে এমন গিগসমূহ
                   </h2>
                   <button
                     onClick={() => setActiveSubTab('gigs')}
-                    className="text-sm font-bold text-[#1DB954] hover:underline cursor-pointer"
+                    className="text-xs sm:text-sm font-bold text-[#1DB954] hover:underline cursor-pointer"
                   >
                     সবগুলো দেখুন →
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
+                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4 lg:gap-5">
                   {filteredGigs.map(gig => (
                     <GigCard
                       key={gig.id}
@@ -5972,24 +6614,24 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
               </div>
 
               {/* SECTION 3: VERIFIED PRO SERVICES */}
-              <div className="p-6 sm:p-8 bg-slate-900 text-white rounded-3xl space-y-6 border border-slate-800 shadow-xl font-bengali">
+              <div className="p-4 sm:p-8 bg-slate-900 text-white rounded-2xl sm:rounded-3xl space-y-4 sm:space-y-6 border border-slate-800 shadow-xl font-bengali">
                 <div className="flex justify-between items-end">
                   <div>
-                    <span className="text-xs font-black uppercase tracking-widest text-[#1DB954] bg-[#1DB954]/15 border border-[#1DB954]/30 px-3.5 py-1 rounded-full">
+                    <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-[#1DB954] bg-[#1DB954]/15 border border-[#1DB954]/30 px-2.5 py-0.5 sm:px-3.5 sm:py-1 rounded-full">
                       PTENit Verified Pro
                     </span>
-                    <h2 className="text-2xl sm:text-3xl font-black mt-2">ভেরিফায়েড প্রফেশনাল টিম ও সার্ভিসেস</h2>
-                    <p className="text-sm text-slate-300 mt-1 font-medium">হাই-কোয়ালিটি প্রজেক্টের জন্য সেরা ভেরিফায়েড ডেভেলপার ও ডিজাইনার।</p>
+                    <h2 className="text-lg sm:text-2xl md:text-3xl font-black mt-2">ভেরিফায়েড প্রফেশনাল টিম ও সার্ভিসেস</h2>
+                    <p className="text-xs sm:text-sm text-slate-300 mt-1 font-medium">হাই-কোয়ালিটি প্রজেক্টের জন্য সেরা ভেরিফায়েড ডেভেলপার ও ডিজাইনার।</p>
                   </div>
                   <button
                     onClick={() => setActiveSubTab('gigs')}
-                    className="text-sm font-bold text-[#1DB954] hover:underline hidden sm:block cursor-pointer"
+                    className="text-xs sm:text-sm font-bold text-[#1DB954] hover:underline hidden sm:block cursor-pointer"
                   >
                     সবগুলো দেখুন →
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5">
                   {filteredGigs.slice(0, 4).map(gig => (
                     <GigCard
                       key={gig.id}
@@ -6009,10 +6651,10 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
               </div>
 
               {/* SUB-TABS NAVIGATION FOR CUSTOM PROJECTS & ACTIVE ORDERS */}
-              <div className="flex items-center gap-3 overflow-x-auto pb-2 border-b border-slate-200 dark:border-slate-800 pt-4">
+              <div className="flex items-center gap-1.5 sm:gap-2.5 overflow-x-auto pb-2 border-b border-slate-200 dark:border-slate-800 pt-2 sm:pt-4 no-scrollbar">
                 <button
                   onClick={() => setActiveSubTab('gigs')}
-                  className={`px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap ${
                     activeSubTab === 'gigs'
                       ? 'bg-[#1DB954] text-slate-950 shadow-sm'
                       : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
@@ -6023,29 +6665,29 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
 
                 <button
                   onClick={() => setActiveSubTab('ptenit-services')}
-                  className={`px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap ${
                     activeSubTab === 'ptenit-services'
                       ? 'bg-[#1DB954] text-slate-950 shadow-sm'
                       : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
                   }`}
                 >
-                  🏢 PTENit এজেন্সির সার্ভিসসমূহ ({services.length})
+                  🏢 PTENit Agency Services ({services.length})
                 </button>
 
                 <button
                   onClick={() => setActiveSubTab('courses')}
-                  className={`px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap ${
                     activeSubTab === 'courses'
                       ? 'bg-[#1DB954] text-slate-950 shadow-sm'
                       : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
                   }`}
                 >
-                  🎓 PTENit একাডেমি কোর্সসমূহ ({courses.length})
+                  🎓 PTENit Academy Courses ({courses.length})
                 </button>
 
                 <button
                   onClick={() => setActiveSubTab('jobs')}
-                  className={`px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap ${
                     activeSubTab === 'jobs'
                       ? 'bg-[#1DB954] text-slate-950 shadow-sm'
                       : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
@@ -6057,7 +6699,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                 {currentUser && (
                   <button
                     onClick={() => setActiveSubTab('my-orders')}
-                    className={`px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                    className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap ${
                       activeSubTab === 'my-orders'
                         ? 'bg-[#1DB954] text-slate-950 shadow-sm'
                         : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
@@ -6454,25 +7096,33 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                             onClick={() => {
                               const nextState = !isToolkitSoundOn;
                               setIsToolkitSoundOn(nextState);
+                              setIsOfferSoundEnabled(nextState);
+                              try {
+                                localStorage.setItem('ptenit_toolkit_sound', String(nextState));
+                                localStorage.setItem('ptenit_offer_sound_enabled', JSON.stringify(nextState));
+                              } catch {}
+                              if (!nextState) {
+                                stopOfferNotificationSound();
+                              }
                               playToolkitSound(nextState ? 'unmute' : 'mute', true);
                             }}
-                            className={`p-2 rounded-xl transition flex items-center gap-1 border cursor-pointer active:scale-95 shadow-xs text-xs font-bold ${
+                            className={`relative p-2 rounded-xl transition flex items-center justify-center border cursor-pointer active:scale-90 shadow-xs group ${
                               isToolkitSoundOn
-                                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-[#1DB954] border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100'
-                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:text-slate-900'
+                                ? 'bg-emerald-500/10 dark:bg-emerald-950/40 text-[#1DB954] border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+                                : 'bg-rose-500/10 dark:bg-rose-950/40 text-rose-500 border-rose-300 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-900/50'
                             }`}
-                            title={isToolkitSoundOn ? "সাউন্ড অন (মিউট করতে ক্লিক করুন)" : "সাউন্ড মিউট (অন করতে ক্লিক করুন)"}
+                            title={isToolkitSoundOn ? "সাউন্ড অন আছে (মিউট করতে ক্লিক করুন)" : "সাউন্ড বন্ধ আছে (চালু করতে ক্লিক করুন)"}
                           >
                             {isToolkitSoundOn ? (
-                              <div className="flex items-center gap-1">
-                                <Volume2 className="w-4 h-4 text-[#1DB954] animate-pulse" />
-                                <span className="hidden sm:inline text-[10px] font-black text-[#1DB954]">অন 🔊</span>
-                              </div>
+                              <>
+                                <Volume2 className="w-4 h-4 text-[#1DB954] group-hover:scale-110 transition-transform" />
+                                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#1DB954] ring-2 ring-white dark:ring-slate-900 animate-pulse" />
+                              </>
                             ) : (
-                              <div className="flex items-center gap-1">
-                                <VolumeX className="w-4 h-4 text-slate-400" />
-                                <span className="hidden sm:inline text-[10px] font-bold text-slate-400">মিউট 🔇</span>
-                              </div>
+                              <>
+                                <VolumeX className="w-4 h-4 text-rose-500 group-hover:scale-110 transition-transform" />
+                                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900" />
+                              </>
                             )}
                           </button>
 
@@ -6573,27 +7223,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                       <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 px-1">গ্রাহক নেভিগেশন মেনু</p>
                       
                       <div className="space-y-2">
-                        {/* 1. বায়ার & স্টুডেন্ট অল-ইন-ওয়ান ড্যাশবোর্ড */}
-                        <button
-                          onClick={() => {
-                            setActiveSubTab('overview');
-                          }}
-                          className={`w-full p-3.5 rounded-2xl text-left text-xs font-black transition flex items-center justify-between gap-2 cursor-pointer ${
-                            activeSubTab === 'overview'
-                              ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-md'
-                              : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <LayoutDashboard className="w-4.5 h-4.5 text-[#1DB954]" />
-                            <span className="text-sm">ওভারভিউ</span>
-                          </div>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#1DB954]/20 text-[#1DB954]">
-                            ড্যাশবোর্ড
-                          </span>
-                        </button>
-
-                        {/* 2. আমার কোর্স সমূহ (সদাসর্বদা দৃশ্যমান) */}
+                        {/* 1. আমার কোর্স সমূহ (সদাসর্বদা দৃশ্যমান) */}
                         <button
                           onClick={() => {
                             setActiveSubTab('my-courses');
@@ -6699,6 +7329,104 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                               </button>
                             </div>
                           </div>
+                        </div>
+
+                        {/* ALL-IN-ONE PC-STYLE METRICS GRID (Responsive for Mobile and Desktop) */}
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+                          {/* Stat 1: Wallet / Available Balance */}
+                          <div className="p-3 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-2xs hover:shadow-sm transition space-y-1 sm:space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400">ব্যালেন্স</span>
+                              <div className="p-1.5 rounded-lg bg-emerald-500/10 text-[#1DB954]">
+                                <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                              </div>
+                            </div>
+                            <div className="text-base sm:text-xl font-black text-slate-900 dark:text-white">
+                              ৳{(currentUser?.walletBalance || 0).toLocaleString('bn-BD')}
+                            </div>
+                            <span className="text-[9px] sm:text-[10px] text-slate-400 block font-medium">এস্ক্রো সুরক্ষিত ওয়ালেট</span>
+                          </div>
+
+                          {/* Stat 2: Active / Running Projects */}
+                          <div className="p-3 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-2xs hover:shadow-sm transition space-y-1 sm:space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400">চলমান অর্ডার</span>
+                              <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                                <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                              </div>
+                            </div>
+                            <div className="text-base sm:text-xl font-black text-blue-600 dark:text-blue-400">
+                              {allBuyerOrders.filter(o => o.status === 'in_progress' || o.status === 'in_review').length}টি
+                            </div>
+                            <span className="text-[9px] sm:text-[10px] text-slate-400 block font-medium">কাজ চলমান রয়েছে</span>
+                          </div>
+
+                          {/* Stat 3: Completed Projects */}
+                          <div className="p-3 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-2xs hover:shadow-sm transition space-y-1 sm:space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400">সম্পন্ন প্রজেক্ট</span>
+                              <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                                <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                              </div>
+                            </div>
+                            <div className="text-base sm:text-xl font-black text-emerald-600 dark:text-emerald-400">
+                              {allBuyerOrders.filter(o => o.status === 'completed').length}টি
+                            </div>
+                            <span className="text-[9px] sm:text-[10px] text-slate-400 block font-medium">১০০% সফল ডেলিভারি</span>
+                          </div>
+
+                          {/* Stat 4: Enrolled Courses */}
+                          <div className="p-3 sm:p-4 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-2xs hover:shadow-sm transition space-y-1 sm:space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400">লার্নিং কোর্স</span>
+                              <div className="p-1.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400">
+                                <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                              </div>
+                            </div>
+                            <div className="text-base sm:text-xl font-black text-purple-600 dark:text-purple-400">
+                              {userEnrollments.length}টি
+                            </div>
+                            <span className="text-[9px] sm:text-[10px] text-slate-400 block font-medium">অনলাইন সার্টিফিকেট কোর্স</span>
+                          </div>
+                        </div>
+
+                        {/* Quick Mobile Action Shortcuts Bar */}
+                        <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-2xs flex items-center justify-between gap-2 overflow-x-auto whitespace-nowrap scrollbar-none">
+                          <button
+                            type="button"
+                            onClick={() => setIsPostProjectModalOpen(true)}
+                            className="px-3 py-1.5 rounded-xl bg-[#1DB954] text-slate-950 text-xs font-black flex items-center gap-1.5 hover:bg-emerald-500 transition shrink-0 cursor-pointer shadow-xs"
+                          >
+                            <PlusCircle className="w-3.5 h-3.5" />
+                            <span>+ নতুন জব আপলোড</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveSubTab('my-orders');
+                              setBuyerOrderStatusFilter('all');
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 transition shrink-0 cursor-pointer"
+                          >
+                            <ShoppingBag className="w-3.5 h-3.5 text-[#1DB954]" />
+                            <span>সব অর্ডার দেখুন</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setActiveSubTab('my-courses')}
+                            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 transition shrink-0 cursor-pointer"
+                          >
+                            <GraduationCap className="w-3.5 h-3.5 text-blue-500" />
+                            <span>কোর্স ক্লাসরুম</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setIsBuyerProfileModalOpen(true)}
+                            className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 transition shrink-0 cursor-pointer"
+                          >
+                            <User className="w-3.5 h-3.5 text-purple-500" />
+                            <span>প্রোফাইল সেটিংস</span>
+                          </button>
                         </div>
 
                         {/* 2 Compact Summary Cards with 'সব দেখুন' */}
@@ -7417,21 +8145,22 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                                   {/* Seller Chat Button (Vibrant Green - সবুজ) */}
                                   {(() => {
                                     const isRead = readOrderIds[ord.id];
-                                    const defaultUnread = ord.status === 'in_review' ? 2 : ord.status === 'in_progress' ? 1 : 0;
-                                    const unreadCount = isRead ? 0 : defaultUnread;
+                                    const unreadCount = isRead ? 0 : (ord.unreadMessageCount !== undefined ? ord.unreadMessageCount : (ord.status === 'in_review' ? 2 : ord.status === 'in_progress' ? 1 : 0));
                                     
                                     return (
                                       <button
                                         onClick={() => {
                                           setReadOrderIds(prev => ({ ...prev, [ord.id]: true }));
                                           openChatWindow({
+                                            id: `chat-order-${ord.id}`,
+                                            orderId: ord.id,
                                             senderName: ord.sellerName,
                                             senderRole: 'seller',
                                             senderAvatar: ord.sellerAvatar,
                                             initialMessage: `আসসালামু আলাইকুম ${ord.sellerName}! আমি আমার প্রজেক্ট #${ord.id.slice(-6)} ("${ord.title}") এর জন্য যোগাযোগ করছি।`
                                           });
                                         }}
-                                        className="relative px-3.5 py-1.5 bg-[#1DB954] hover:bg-[#19a34a] text-slate-950 font-black text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+                                        className="relative px-3.5 py-1.5 bg-[#1DB954] hover:bg-[#19a34a] text-slate-950 font-black text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95"
                                         title="সেলারকে মেসেজ দিন"
                                       >
                                         <div className="relative">
@@ -7442,7 +8171,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                                         </div>
                                         <span>মেসেজ</span>
                                         {unreadCount > 0 && (
-                                          <span className="ml-0.5 px-1.5 py-0.2 bg-rose-600 text-white text-[10px] font-black rounded-full shadow-2xs">
+                                          <span className="ml-0.5 px-1.5 py-0.5 bg-rose-600 text-white text-[11px] font-black rounded-full shadow-2xs leading-none flex items-center justify-center min-w-[18px]">
                                             {unreadCount}
                                           </span>
                                         )}
@@ -8646,60 +9375,6 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
         </div>
       )}
 
-      {/* MOBILE NATIVE BOTTOM NAVIGATION BAR */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 backdrop-blur-xl px-4 py-2.5 flex justify-around items-center text-slate-900 dark:text-white shadow-xl">
-        <button
-          onClick={() => {
-            setViewMode('buying');
-            setActiveSubTab('gigs');
-          }}
-          className={`flex flex-col items-center gap-1 cursor-pointer transition ${
-            viewMode === 'buying' && activeSubTab === 'gigs' ? 'text-[#1DB954] font-bold scale-105' : 'text-slate-600 dark:text-slate-400'
-          }`}
-        >
-          <Compass className="w-5 h-5" />
-          <span className="text-[10px]">ক্যাটালগ</span>
-        </button>
-
-        <button
-          onClick={() => {
-            setViewMode('selling');
-            setSellerSubTab('create_gig');
-          }}
-          className="flex flex-col items-center gap-1 cursor-pointer text-[#1DB954] font-bold"
-        >
-          <div className="w-9 h-9 rounded-full bg-[#1DB954] flex items-center justify-center text-slate-950 shadow-md -mt-4 border-2 border-white dark:border-slate-900">
-            <Plus className="w-5 h-5" />
-          </div>
-          <span className="text-[10px]">আপলোড</span>
-        </button>
-
-        <button
-          onClick={() => {
-            setViewMode('buying');
-            setActiveSubTab('my-orders');
-          }}
-          className={`flex flex-col items-center gap-1 cursor-pointer transition ${
-            activeSubTab === 'my-orders' ? 'text-[#1DB954] font-bold scale-105' : 'text-slate-600 dark:text-slate-400'
-          }`}
-        >
-          <FileText className="w-5 h-5" />
-          <span className="text-[10px]">অর্ডার</span>
-        </button>
-
-        <button
-          onClick={() => {
-            setViewMode(viewMode === 'buying' ? 'selling' : 'buying');
-            if (viewMode === 'buying') demoLogin('instructor');
-            else demoLogin('customer');
-          }}
-          className="flex flex-col items-center gap-1 cursor-pointer text-slate-700 dark:text-slate-200 font-bold"
-        >
-          <User className="w-5 h-5" />
-          <span className="text-[10px]">{viewMode === 'buying' ? 'Boss Mode' : 'Buyer Mode'}</span>
-        </button>
-      </div>
-
       {/* PUBLIC PROJECT POST POPUP MODAL */}
       {isPostProjectModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fadeIn font-bengali">
@@ -9412,6 +10087,26 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* FLOATING ACTION/SUCCESS TOAST (নিচে শুধু শর্ট সাকসেস/অ্যাকশন নোটিফিকেশন) */}
+      {/* ========================================================================= */}
+      {switchSuccessMsg && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 animate-slideUp font-bengali max-w-[95vw] sm:max-w-md">
+          <div className="flex items-center gap-2.5 px-4 py-2.5 bg-slate-950/95 backdrop-blur-xl border border-[#1DB954]/60 text-white shadow-2xl shadow-black/90 rounded-2xl text-xs sm:text-sm font-black ring-1 ring-white/10">
+            <CheckCircle2 className="w-4 h-4 text-[#1DB954] shrink-0 animate-pulse" />
+            <span className="truncate flex-1">{switchSuccessMsg}</span>
+            <button
+              type="button"
+              onClick={() => setSwitchSuccessMsg('')}
+              className="ml-1.5 p-1 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition cursor-pointer text-xs"
+              title="বন্ধ করুন"
+            >
+              ✕
+            </button>
           </div>
         </div>
       )}
@@ -10400,6 +11095,111 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({ setActiv
           </div>
         </div>
       )}
+
+      {/* FIXED MOBILE BOTTOM NAVIGATION BAR (md:hidden) */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200/90 dark:border-slate-800/90 px-3 py-1.5 shadow-[0_-4px_25px_rgba(0,0,0,0.12)] flex items-center justify-around font-bengali">
+        {/* 1. হোম (Home) */}
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedGig(null);
+            setViewMode('buying');
+            setActiveSubTab('gigs');
+            setSelectedCategory('All');
+            setSearchQuery('');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-xl transition cursor-pointer active:scale-95 ${
+            activeSubTab === 'gigs' && !selectedGig && viewMode === 'buying'
+              ? 'text-[#1DB954] font-black'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+          }`}
+        >
+          <Home className={`w-5 h-5 ${activeSubTab === 'gigs' && !selectedGig && viewMode === 'buying' ? 'stroke-[2.5] text-[#1DB954]' : ''}`} />
+          <span className="text-[11px] font-bold">হোম</span>
+        </button>
+
+        {/* 2. আপলোড (Job Upload) */}
+        <button
+          type="button"
+          onClick={() => {
+            if (!currentUser) {
+              if (openAuthModal) openAuthModal();
+              return;
+            }
+            if (viewMode === 'selling') {
+              setSellerSubTab('create_gig');
+            } else {
+              setIsPostProjectModalOpen(true);
+            }
+          }}
+          className="flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-xl transition cursor-pointer text-slate-700 dark:text-slate-300 hover:text-[#1DB954] group active:scale-95"
+        >
+          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#1DB954] to-emerald-400 text-slate-950 flex items-center justify-center shadow-md shadow-[#1DB954]/25 group-active:scale-90 transition-transform -mt-2.5">
+            <PlusCircle className="w-5 h-5 text-slate-950 stroke-[2.5]" />
+          </div>
+          <span className="text-[11px] font-black text-slate-900 dark:text-white">আপলোড</span>
+        </button>
+
+        {/* 3. অর্ডার (Orders) */}
+        <button
+          type="button"
+          onClick={() => {
+            if (!currentUser) {
+              if (openAuthModal) openAuthModal();
+              return;
+            }
+            setSelectedGig(null);
+            if (viewMode === 'selling') {
+              setSellerSubTab('orders');
+            } else {
+              setViewMode('buying');
+              setActiveSubTab('my-orders');
+              setBuyerOrderStatusFilter('all');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-xl transition cursor-pointer relative active:scale-95 ${
+            (activeSubTab === 'my-orders' && !selectedGig && viewMode === 'buying') || (viewMode === 'selling' && sellerSubTab === 'orders')
+              ? 'text-[#1DB954] font-black'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+          }`}
+        >
+          <ShoppingBag className={`w-5 h-5 ${(activeSubTab === 'my-orders' && !selectedGig && viewMode === 'buying') || (viewMode === 'selling' && sellerSubTab === 'orders') ? 'stroke-[2.5] text-[#1DB954]' : ''}`} />
+          <span className="text-[11px] font-bold">অর্ডার</span>
+          {allBuyerOrders.length > 0 && (
+            <span className="absolute -top-0.5 right-2 min-w-4 h-4 px-1 rounded-full bg-[#1DB954] text-slate-950 text-[9px] font-black flex items-center justify-center shadow-xs">
+              {allBuyerOrders.length}
+            </span>
+          )}
+        </button>
+
+        {/* 4. ড্যাশবোর্ড (Dashboard) */}
+        <button
+          type="button"
+          onClick={() => {
+            if (!currentUser) {
+              if (openAuthModal) openAuthModal();
+              return;
+            }
+            setSelectedGig(null);
+            if (viewMode === 'selling') {
+              setSellerSubTab('overview');
+            } else {
+              setActiveSubTab('overview');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className={`flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-xl transition cursor-pointer active:scale-95 ${
+            (activeSubTab === 'overview' && !selectedGig && viewMode === 'buying') || (viewMode === 'selling' && (sellerSubTab === 'overview' || !sellerSubTab))
+              ? 'text-[#1DB954] font-black'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+          }`}
+        >
+          <LayoutDashboard className={`w-5 h-5 ${(activeSubTab === 'overview' && !selectedGig && viewMode === 'buying') || (viewMode === 'selling' && (sellerSubTab === 'overview' || !sellerSubTab)) ? 'stroke-[2.5] text-[#1DB954]' : ''}`} />
+          <span className="text-[11px] font-bold">ড্যাশবোর্ড</span>
+        </button>
+      </div>
 
     </div>
   );

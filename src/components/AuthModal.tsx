@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, LogIn, UserPlus, Lock, Mail, Phone, Briefcase, Wrench, Zap, Eye, EyeOff, ShieldCheck, HelpCircle, ArrowRight } from 'lucide-react';
+import { X, LogIn, UserPlus, Lock, Mail, Phone, Eye, EyeOff, ShieldCheck, ArrowRight, Briefcase, Wrench, Zap } from 'lucide-react';
 import { useData } from '../context/DataContext';
 
 interface AuthModalProps {
@@ -13,9 +13,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onClose,
   onSuccess
 }) => {
-  const { login, signup, demoLogin } = useData();
+  const { login, signup } = useData();
 
-  const [mode, setMode] = useState<'login' | 'signup'>('signup');
+  const [mode, setMode] = useState<'login' | 'signup'>('login');
   
   // Login Fields
   const [loginEmailOrPhone, setLoginEmailOrPhone] = useState('');
@@ -99,13 +99,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
-  const handleDemoClick = (role: 'admin' | 'customer' | 'instructor') => {
-    demoLogin(role);
-    setErrorMsg('');
-    onSuccess();
-    onClose();
-  };
-
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 sm:p-7 relative shadow-2xl space-y-5 text-slate-900 dark:text-white my-auto max-h-[92vh] overflow-y-auto font-bengali">
@@ -129,21 +122,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-            {mode === 'signup' ? 'নতুন অ্যাকাউন্ট খুলুন — সহজ ও নিরাপদ' : 'আপনার অ্যাকাউন্টে সাইন ইন করুন'}
+            {mode === 'login' ? 'আপনার অ্যাকাউন্টে সাইন ইন করুন' : 'নতুন অ্যাকাউন্ট খুলুন — সহজ ও নিরাপদ'}
           </p>
 
-          {/* Mode Tabs: Login / Signup */}
+          {/* Mode Tabs: Login first, then Signup */}
           <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl text-xs font-bold border border-slate-200 dark:border-slate-700/60 mt-3">
-            <button
-              type="button"
-              onClick={() => { setMode('signup'); setErrorMsg(''); }}
-              className={`flex-1 py-2 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                mode === 'signup' ? 'bg-[#1DB954] text-white font-black shadow-md' : 'text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              <UserPlus className="w-4 h-4" />
-              <span>সাইনআপ (Signup)</span>
-            </button>
             <button
               type="button"
               onClick={() => { setMode('login'); setErrorMsg(''); }}
@@ -153,6 +136,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             >
               <LogIn className="w-4 h-4" />
               <span>লগইন (Login)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => { setMode('signup'); setErrorMsg(''); }}
+              className={`flex-1 py-2 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                mode === 'signup' ? 'bg-[#1DB954] text-white font-black shadow-md' : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>সাইনআপ (Signup)</span>
             </button>
           </div>
         </div>
@@ -355,43 +348,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </button>
           </form>
         )}
-
-        {/* Quick Demo Login Hub */}
-        <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
-          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
-            <HelpCircle className="w-3.5 h-3.5 text-[#1DB954]" />
-            <span>সরাসরি ডেমো লগইন পরীক্ষা করুন:</span>
-          </p>
-
-          <div className="grid grid-cols-3 gap-1.5 text-xs">
-            <button
-              type="button"
-              onClick={() => handleDemoClick('customer')}
-              className="py-2 px-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-[#1DB954] hover:text-white rounded-xl font-bold border border-slate-200 dark:border-slate-700 transition cursor-pointer flex items-center justify-center gap-1 text-[11px]"
-            >
-              <Briefcase className="w-3.5 h-3.5" />
-              <span>গ্রাহক (Buyer)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleDemoClick('instructor')}
-              className="py-2 px-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-[#1DB954] hover:text-white rounded-xl font-bold border border-slate-200 dark:border-slate-700 transition cursor-pointer flex items-center justify-center gap-1 text-[11px]"
-            >
-              <Wrench className="w-3.5 h-3.5" />
-              <span>স্পেশালিস্ট</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleDemoClick('admin')}
-              className="py-2 px-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-[#1DB954] hover:text-white rounded-xl font-bold border border-slate-200 dark:border-slate-700 transition cursor-pointer flex items-center justify-center gap-1 text-[11px]"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>এডমিন প্যানেল</span>
-            </button>
-          </div>
-        </div>
 
       </div>
     </div>

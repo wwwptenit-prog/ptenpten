@@ -84,6 +84,12 @@ interface DataContextType {
   jobs: MarketplaceJob[];
   proposals: MarketplaceProposal[];
   marketplaceOrders: MarketplaceOrder[];
+  digitalProducts: DigitalProduct[];
+  
+  // Digital Products Actions
+  addDigitalProduct: (product: Omit<DigitalProduct, 'id' | 'createdAt' | 'salesCount'>) => void;
+  updateDigitalProduct: (id: string, product: Partial<DigitalProduct>) => void;
+  deleteDigitalProduct: (id: string) => void;
   
   // Marketplace & Agency Dispatch Actions
   createGig: (gig: Omit<MarketplaceGig, 'id' | 'createdAt' | 'rating' | 'reviewsCount' | 'salesCount'>) => void;
@@ -178,6 +184,9 @@ interface DataContextType {
   markAllNotificationsRead: () => void;
   sendCentralNotification: (notif: Omit<NotificationItem, 'id' | 'time' | 'read'>) => void;
   
+  // Shared Audio Synthesizer for Distinct Alerts
+  playAppSound: (type?: 'notification' | 'message' | 'order' | 'success') => void;
+
   // Mentorship Application & Role Actions
   applyForMentorship: (data: { expertise: string[]; experienceYears: string; bio: string; portfolioUrl?: string; proposedCourseTopic?: string; phone?: string }) => void;
   approveMentorApplication: (userId?: string) => void;
@@ -240,6 +249,101 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const toggleDarkMode = () => {
     setDarkModeState(prev => !prev);
+  };
+
+  // Shared Global Web Audio API Synthesizer for Distinct Alerts & Chimes
+  const playAppSound = (type: 'notification' | 'message' | 'order' | 'success' = 'notification') => {
+    try {
+      const AudioCtxClass = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtxClass) return;
+      const ctx = new AudioCtxClass();
+
+      const playNotes = () => {
+        const now = ctx.currentTime;
+
+        if (type === 'notification') {
+          // Distinct crisp double bell chime (587.33 Hz [D5] -> 880 Hz [A5])
+          const osc1 = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const gain1 = ctx.createGain();
+          const gain2 = ctx.createGain();
+
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(587.33, now);
+          gain1.gain.setValueAtTime(0.25, now);
+          gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc1.connect(gain1);
+          gain1.connect(ctx.destination);
+          osc1.start(now);
+          osc1.stop(now + 0.22);
+
+          osc2.type = 'triangle';
+          osc2.frequency.setValueAtTime(880, now + 0.09);
+          gain2.gain.setValueAtTime(0.22, now + 0.09);
+          gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc2.connect(gain2);
+          gain2.connect(ctx.destination);
+          osc2.start(now + 0.09);
+          osc2.stop(now + 0.38);
+
+        } else if (type === 'message') {
+          // Distinct warm bubble/pop chime (440Hz -> 659Hz -> 554Hz)
+          const freqs = [440, 659.25, 554.37];
+          freqs.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const noteStart = now + idx * 0.07;
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, noteStart);
+            gain.gain.setValueAtTime(0.18, noteStart);
+            gain.gain.exponentialRampToValueAtTime(0.001, noteStart + 0.18);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(noteStart);
+            osc.stop(noteStart + 0.18);
+          });
+
+        } else if (type === 'order') {
+          // Joyful triumphant cash register & success chime (523Hz -> 659Hz -> 784Hz -> 1046.5Hz)
+          const freqs = [523.25, 659.25, 783.99, 1046.5];
+          freqs.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const noteStart = now + idx * 0.06;
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, noteStart);
+            gain.gain.setValueAtTime(0.24, noteStart);
+            gain.gain.exponentialRampToValueAtTime(0.001, noteStart + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(noteStart);
+            osc.stop(noteStart + 0.25);
+          });
+
+        } else {
+          // General smooth success ping
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.18);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        }
+      };
+
+      if (ctx.state === 'suspended') {
+        ctx.resume().then(() => playNotes()).catch(() => {});
+      } else {
+        playNotes();
+      }
+    } catch (e) {
+      // Audio autoplay restriction fallback
+    }
   };
 
   // Load state from localStorage or initialData
@@ -639,6 +743,26 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return initialProposals;
   });
 
+  const [digitalProducts, setDigitalProducts] = useState<DigitalProduct[]>(() => {
+    const saved = localStorage.getItem(`${STORAGE_KEY}_digital_products`);
+    if (saved) {
+      try {
+        const parsed: DigitalProduct[] = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          // If dp-4 or dp-5 exist, ensure updated free price if not custom modified
+          return parsed.map(p => {
+            const initial = initialDigitalProducts.find(init => init.id === p.id);
+            if (initial && (p.id === 'dp-4' || p.id === 'dp-5') && p.price > 0) {
+              return { ...p, price: 0, originalPrice: initial.originalPrice };
+            }
+            return p;
+          });
+        }
+      } catch {}
+    }
+    return initialDigitalProducts;
+  });
+
   const [marketplaceOrders, setMarketplaceOrders] = useState<MarketplaceOrder[]>(() => {
     const saved = localStorage.getItem(`${STORAGE_KEY}_marketplace_orders`);
     if (saved) {
@@ -672,6 +796,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     localStorage.setItem(`${STORAGE_KEY}_proposals`, JSON.stringify(proposals));
   }, [proposals]);
+
+  useEffect(() => {
+    localStorage.setItem(`${STORAGE_KEY}_digital_products`, JSON.stringify(digitalProducts));
+  }, [digitalProducts]);
 
   useEffect(() => {
     localStorage.setItem(`${STORAGE_KEY}_marketplace_orders`, JSON.stringify(marketplaceOrders));
@@ -785,7 +913,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       user = users.find(u => u.role === 'customer') || initialUsers[2];
     }
 
-    if (!user && cleanInput.includes("admin")) {
+    // If typing admin credentials
+    if (!user && (cleanInput === 'mdskazisohag@gmail.com' || cleanInput === 'admin@ptenit.com' || cleanInput.includes("admin") || cleanInput.includes("sohag"))) {
       user = users.find(u => u.role === 'admin') || initialUsers[0];
     }
 
@@ -1252,6 +1381,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       read: false
     };
     setNotifications(prev => [newNotif, ...prev]);
+    playAppSound('notification');
   };
 
   const applyForMentorship = (data: {
@@ -1396,19 +1526,21 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       read: false
     };
     setDirectMessages(prev => [newMsg, ...prev]);
+    playAppSound('message');
   };
 
-  const openChatWindow = (contact: { id?: string; senderName: string; senderRole?: string; senderAvatar?: string; initialMessage?: string }) => {
+  const openChatWindow = (contact: { id?: string; orderId?: string; senderName: string; senderRole?: string; senderAvatar?: string; initialMessage?: string }) => {
     const windowId = contact.id || `chat-${contact.senderName.replace(/\s+/g, '-').toLowerCase()}`;
     
     setActiveChatWindows(prev => {
       const existing = prev.find(w => w.id === windowId || w.senderName === contact.senderName);
       if (existing) {
-        return prev.map(w => (w.id === existing.id) ? { ...w, minimized: false } : w);
+        return prev.map(w => (w.id === existing.id) ? { ...w, minimized: false, orderId: contact.orderId || w.orderId } : w);
       }
       
       const newWin: ActiveChatWindow = {
         id: windowId,
+        orderId: contact.orderId,
         senderName: contact.senderName,
         senderRole: contact.senderRole || 'customer',
         senderAvatar: contact.senderAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80',
@@ -1456,6 +1588,26 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       meetLink
     };
 
+    // Find the target chat window to associate with order and decrement unread counter on reply
+    const currentWindows = activeChatWindows;
+    const targetWin = currentWindows.find(w => w.id === windowId);
+    const targetOrderId = targetWin?.orderId;
+    const targetSenderName = targetWin?.senderName;
+
+    // Decrement unread message count for this order upon sending a reply
+    setMarketplaceOrders(prev => prev.map(o => {
+      const isMatched = (targetOrderId && o.id === targetOrderId) ||
+        (targetSenderName && (o.buyerName === targetSenderName || o.sellerName === targetSenderName));
+      if (isMatched) {
+        const currentCount = o.unreadMessageCount ?? 0;
+        return {
+          ...o,
+          unreadMessageCount: Math.max(0, currentCount - 1)
+        };
+      }
+      return o;
+    }));
+
     setActiveChatWindows(prev => prev.map(w => {
       if (w.id === windowId) {
         return {
@@ -1465,6 +1617,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return w;
     }));
+    playAppSound('message');
 
     // Auto response for ongoing active messaging thread
     if (!meetLink) {
@@ -1492,6 +1645,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
           return w;
         }));
+        playAppSound('message');
       }, 1200);
     }
   };
@@ -1658,19 +1812,50 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Marketplace & Agency Dispatch Functions
   const createGig = (newGig: Omit<MarketplaceGig, 'id' | 'createdAt' | 'rating' | 'reviewsCount' | 'salesCount'>) => {
-    // Enforce maximum 6 gigs limit per seller
-    const userGigCount = gigs.filter(g =>
-      (newGig.sellerId && g.sellerId === newGig.sellerId) ||
-      (newGig.sellerName && g.sellerName.toLowerCase() === newGig.sellerName.toLowerCase())
-    ).length;
+    const isAgencyAdmin = newGig.sellerId === 'ptenit-official' || newGig.sellerId === 'ptenit-agency' || newGig.isAgencyStaff;
+    
+    // Enforce maximum 6 gigs limit per regular seller (not agency admin)
+    if (!isAgencyAdmin) {
+      const userGigCount = gigs.filter(g =>
+        (newGig.sellerId && g.sellerId === newGig.sellerId) ||
+        (newGig.sellerName && g.sellerName.toLowerCase() === newGig.sellerName.toLowerCase())
+      ).length;
 
-    if (userGigCount >= 6) {
-      console.warn("Gig limit reached: A seller cannot create more than 6 gigs.");
-      return;
+      if (userGigCount >= 6) {
+        console.warn("Gig limit reached: A seller cannot create more than 6 gigs.");
+        return;
+      }
     }
+
+    const defaultFeatures = ['কাস্টম ডিজাইন ও ডেভেলপমেন্ট', 'রেসপন্সিভ লেআউট', 'ফুল টেকনিক্যাল সাপোর্ট', 'সোর্স ফাইল ডেলিভারি'];
+
+    const packages = newGig.packages || {
+      basic: {
+        name: 'বেসিক প্যাকেজ',
+        price: 5000,
+        deliveryDays: 3,
+        revisions: '3',
+        features: defaultFeatures.slice(0, 2)
+      },
+      standard: {
+        name: 'স্ট্যান্ডার্ড প্যাকেজ',
+        price: 12000,
+        deliveryDays: 5,
+        revisions: '5',
+        features: defaultFeatures.slice(0, 3)
+      },
+      premium: {
+        name: 'প্রিমিয়াম প্যাকেজ',
+        price: 25000,
+        deliveryDays: 7,
+        revisions: 'Unlimited',
+        features: defaultFeatures
+      }
+    };
 
     const created: MarketplaceGig = {
       ...newGig,
+      packages,
       id: `gig-${Date.now()}`,
       rating: 5.0,
       reviewsCount: 0,
@@ -2060,6 +2245,24 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setMarketplaceOrders(prev => prev.map(o => o.id === id ? { ...o, ...updates } : o));
   };
 
+  const addDigitalProduct = (product: Omit<DigitalProduct, 'id' | 'createdAt' | 'salesCount'>) => {
+    const newProd: DigitalProduct = {
+      ...product,
+      id: `prod-${Date.now()}`,
+      salesCount: 0,
+      createdAt: new Date().toISOString().split('T')[0]
+    };
+    setDigitalProducts(prev => [newProd, ...prev]);
+  };
+
+  const updateDigitalProduct = (id: string, updatedFields: Partial<DigitalProduct>) => {
+    setDigitalProducts(prev => prev.map(p => p.id === id ? { ...p, ...updatedFields } : p));
+  };
+
+  const deleteDigitalProduct = (id: string) => {
+    setDigitalProducts(prev => prev.filter(p => p.id !== id));
+  };
+
   const deleteTeacherPayout = (id: string) => {
     setPayouts(prev => prev.filter(p => p.id !== id));
   };
@@ -2109,6 +2312,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         jobs,
         proposals,
         marketplaceOrders,
+        digitalProducts,
+        addDigitalProduct,
+        updateDigitalProduct,
+        deleteDigitalProduct,
         createGig,
         updateGig,
         deleteGig,
@@ -2182,7 +2389,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         toggleMinimizeChatWindow,
         sendChatMessage,
         createGoogleMeetCall,
-        toggleUserBlock
+        toggleUserBlock,
+        playAppSound
       }}
     >
       {children}
